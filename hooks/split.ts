@@ -52,3 +52,70 @@ export function split(command: string): Part[] {
 
   return parts
 }
+
+export const WIDTH = 80
+
+// Splits on top-level whitespace, keeping quotes, `\x` and `( )` whole.
+function tokens(text: string): string[] {
+  const out: string[] = []
+  let tok = ''
+  let quote: "'" | '"' | '`' | null = null
+  let depth = 0
+
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (c === '\\' && quote !== "'") {
+      tok += c + (text[i + 1] ?? '')
+      i++
+      continue
+    }
+    if (quote) {
+      if (c === quote) quote = null
+      tok += c
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') quote = c
+    if (c === '(') depth++
+    if (c === ')' && depth > 0) depth--
+    if (depth === 0 && /\s/.test(c)) {
+      if (tok) out.push(tok)
+      tok = ''
+      continue
+    }
+    tok += c
+  }
+  if (tok) out.push(tok)
+
+  return out
+}
+
+const isFlag = (t: string) => t.startsWith('-') && t !== '-'
+const EXEC = ['-exec', '-execdir', '-ok', '-okdir']
+
+// One part's text as display lines: whole if it fits in `width`, else the
+// command first, then one flag (with its value) or argument per line.
+// Guesses: a flag takes the next token as value when that token is not a flag.
+export function wrap(text: string, width = WIDTH): string[] {
+  if (text.length <= width) return [text]
+  const t = tokens(text)
+  let i = 0
+  while (i < t.length && !isFlag(t[i])) i++
+  const lines = [t.slice(0, i).join(' ')]
+
+  while (i < t.length) {
+    const tok = t[i++]
+    let line = [tok]
+    if (EXEC.includes(tok)) {
+      while (i < t.length) {
+        const next = t[i++]
+        line.push(next)
+        if (next === '\;' || next === ';' || next === '+') break
+      }
+    } else if (isFlag(tok) && tok !== '--' && !tok.includes('=') && i < t.length && !isFlag(t[i])) {
+      line.push(t[i++])
+    }
+    lines.push(line.join(' '))
+  }
+
+  return lines.filter(l => l !== '')
+}

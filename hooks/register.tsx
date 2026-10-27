@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Pending } from '../types'
-import { split } from './split'
+import { split, wrap } from './split'
 
 const PANE = 'shell-prettier'
 const pending = atom({ plugin: 'shell-prettier', key: 'pending' } as const, [])
@@ -38,12 +38,14 @@ export const register: Register = on => {
         {list.length === 0 && <Text dimColor>No command waiting.</Text>}
         {list.map(p => (
           <Box flexDirection="column" marginBottom={1}>
-            {split(p.command).map(part => (
-              <Text mono>
-                <Text dimColor>{part.sep.padEnd(3)}</Text>
-                {part.text}
-              </Text>
-            ))}
+            {split(p.command).flatMap(part =>
+              wrap(part.text).map((line, i) => (
+                <Text mono>
+                  <Text dimColor>{(i === 0 ? part.sep : '').padEnd(3)}</Text>
+                  {i === 0 ? line : `  ${line}`}
+                </Text>
+              )),
+            )}
             <Text dimColor>original:</Text>
             <Text mono dimColor>
               {p.command}
