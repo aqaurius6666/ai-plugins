@@ -46,10 +46,6 @@ export const register: Register = on => {
                 </Text>
               )),
             )}
-            <Text dimColor>original:</Text>
-            <Text mono dimColor>
-              {p.command}
-            </Text>
           </Box>
         ))}
       </Box>
