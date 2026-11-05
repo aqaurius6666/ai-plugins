@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { split, wrap } from './split'
+import { colorize, split, summary, wrap } from './split'
 
 const lines = (c: string) => split(c).map(p => `${p.sep}${p.sep ? ' ' : ''}${p.text}`)
 
@@ -59,4 +59,26 @@ test('wrap keeps --flag=value, $( ) and quoted spaces whole', () => {
     '-p 8080:80',
     'nginx:latest',
   ])
+})
+
+test('colorize tags command, flags, strings, redirects', () => {
+  const k = (l: string, first = true) => colorize(l, first).map(s => `${s.kind}:${s.text}`)
+  expect(k(`printf '%s\\n' 'x' > dbg_test.go`)).toEqual([
+    'cmd:printf',
+    "str:'%s\\n'",
+    "str:'x'",
+    'redir:>',
+    'redir:dbg_test.go',
+  ])
+  expect(k('rm -rf /tmp/x')).toEqual(['danger:rm', 'flag:-rf', 'arg:/tmp/x'])
+  expect(k('FOO=1 go test -v .')).toEqual(['arg:FOO=1', 'cmd:go', 'arg:test', 'flag:-v', 'arg:.'])
+  expect(k('-exec cat {} \;', false)).toEqual(['danger:-exec', 'arg:cat', 'arg:{}', 'arg:\;'])
+})
+
+test('summary: one line, names + redirect target, joined by separators', () => {
+  const s = (c: string) => summary(split(c)).map(l => l.map(x => x.text).join('')).join('\n')
+  expect(s(`cd /a/b ; printf '%s' x > dbg_test.go ; go test -v . | head ; rm dbg_test.go`)).toEqual(
+    'cd\nprintf > dbg_test.go\ngo test | head\nrm dbg_test.go',
+  )
+  expect(s('FOO=1 git add . && git commit -m x')).toEqual('git add && git commit')
 })

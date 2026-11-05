@@ -2,9 +2,20 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Pending } from '../types'
-import { split, wrap } from './split'
+import { colorize, split, summary, wrap } from './split'
+import type { Kind } from './split'
 
 const PANE = 'shell-prettier'
+const COLOR: Record<Kind, { color?: string; weight?: 'bold'; dimColor?: boolean }> = {
+  sep: { dimColor: true },
+  cmd: { color: 'suggestion', weight: 'bold' },
+  danger: { color: 'error', weight: 'bold' },
+  flag: { color: 'warning' },
+  str: { color: 'success' },
+  redir: { color: 'merged', weight: 'bold' },
+  arg: {},
+}
+
 const pending = atom({ plugin: 'shell-prettier', key: 'pending' } as const, [])
 
 export const register: Register = on => {
@@ -38,14 +49,35 @@ export const register: Register = on => {
         {list.length === 0 && <Text dimColor>No command waiting.</Text>}
         {list.map(p => (
           <Box flexDirection="column" marginBottom={1}>
-            {split(p.command).flatMap(part =>
-              wrap(part.text).map((line, i) => (
-                <Text mono>
-                  <Text dimColor>{(i === 0 ? part.sep : '').padEnd(3)}</Text>
-                  {i === 0 ? line : `  ${line}`}
-                </Text>
-              )),
-            )}
+            {(() => {
+              const parts = split(p.command)
+
+              return (
+                <Box flexDirection="column">
+                  {summary(parts).map(spans => (
+                    <Text mono>
+                      {spans.map(sp => (
+                        <Text {...COLOR[sp.kind]}>{sp.text}</Text>
+                      ))}
+                    </Text>
+                  ))}
+                  <Text dimColor>{'─'.repeat(20)}</Text>
+                  {parts.flatMap(part =>
+                    wrap(part.text).map((line, i) => (
+                      <Text mono>
+                        <Text dimColor={part.sep !== '|'} color={part.sep === '|' ? 'permission' : undefined}>
+                          {(i === 0 ? part.sep : '').padEnd(3)}
+                        </Text>
+                        {i === 0 ? '' : '  '}
+                        {colorize(line, i === 0).map((s, j) => (
+                          <Text {...COLOR[s.kind]}>{(j ? ' ' : '') + s.text}</Text>
+                        ))}
+                      </Text>
+                    )),
+                  )}
+                </Box>
+              )
+            })()}
           </Box>
         ))}
       </Box>
