@@ -78,12 +78,13 @@ test('colorize tags command, flags, strings, redirects', () => {
 test('summary: one line, names + redirect target, joined by separators', () => {
   const s = (c: string) => summary(split(c)).map(l => l.map(x => x.text).join('')).join('\n')
   expect(s(`cd /a/b ; printf '%s' x > dbg_test.go ; go test -v . | head ; rm dbg_test.go`)).toEqual(
-    'cd\nprintf > dbg_test.go\ngo test | head\nrm dbg_test.go',
+    'cd b\nprintf \'%s\' > dbg_test.go\ngo test | head\nrm dbg_test.go',
   )
   expect(s('FOO=1 git add . && git commit -m x')).toEqual('git add && git commit')
   // Long script path: show the file name and subcommand, not the path head.
   expect(s('printf x | /Users/a.b/.claude/skills/create-pr/scripts/git-ops.sh update-pr --body 2>&1 | tail -2')).toEqual(
-    'printf | git-ops.sh update-pr 2> &1 | tail',
+    'printf x | git-ops.sh update-pr 2> &1 | tail',
   )
   expect(s('./run.sh -v')).toEqual('run.sh')
+  expect(s('cat /Users/a.b/codes/proj/README.md')).toEqual('cat README.md')
 })

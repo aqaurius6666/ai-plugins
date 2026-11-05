@@ -158,11 +158,12 @@ export function colorize(line: string, first: boolean): Span[] {
   return out
 }
 
-const SUB = ['go', 'git', 'docker', 'kubectl', 'npm', 'pnpm', 'yarn', 'bun', 'cargo', 'aws', 'gcloud', 'make']
 const short = (t: string) => (t.length > 24 ? t.slice(0, 23) + '…' : t)
+// A path is trimmed to its last part: that says what it is.
+const tail = (t: string) => t.replace(/\/+$/, '').slice(t.replace(/\/+$/, '').lastIndexOf('/') + 1) || t
 
-// One line for the whole command: each part's command name (plus subcommand,
-// or the first argument of a destructive one, plus a redirect target), joined by
+// One line for the whole command: each part's command name (plus its first argument, a path trimmed
+// to its last part, plus a redirect target), joined by
 // its separator. Display only.
 export function summary(parts: Part[]): Span[][] {
   const lines: Span[][] = [[]]
@@ -177,17 +178,19 @@ export function summary(parts: Part[]): Span[][] {
     if (i >= t.length) return
     let name = t[i++]
     // A path to a script: keep the file name (the tail), not the long directory.
-    const script = name.includes('/') && !name.endsWith('/')
-    if (script) name = name.slice(name.lastIndexOf('/') + 1)
+    if (name.includes('/') && !name.endsWith('/')) name = tail(name)
     const danger = DANGER.includes(name)
-    const word = (a: string) => /^[A-Za-z][\w-]*$/.test(a)
-    if (SUB.includes(name) && i < t.length && !isFlag(t[i]) && !REDIR.test(t[i])) name += ' ' + t[i++]
-    else if (script && i < t.length && word(t[i])) name += ' ' + t[i++]
-    else if (danger) {
-      const arg = t.slice(i).find(a => !isFlag(a) && !REDIR.test(a))
-      if (arg) name += ' ' + short(arg)
+    // The command plus its first argument (not a flag or redirect).
+    let arg: string | undefined
+    for (const a of t.slice(i)) {
+      if (REDIR.test(a)) break
+      if (!isFlag(a)) {
+        arg = a
+        break
+      }
     }
-    out.push({ text: short(name), kind: danger ? 'danger' : 'cmd' })
+    if (arg) arg = arg.includes('/') && !/^['"`]/.test(arg) ? tail(arg) : short(arg)
+    out.push({ text: short(name) + (arg ? ' ' + arg : ''), kind: danger ? 'danger' : 'cmd' })
     for (; i < t.length; i++) {
       const m = REDIR.exec(t[i])
       if (!m) continue
