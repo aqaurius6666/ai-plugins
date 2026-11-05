@@ -176,8 +176,13 @@ export function summary(parts: Part[]): Span[][] {
     while (i < t.length && /^\w+=/.test(t[i])) i++
     if (i >= t.length) return
     let name = t[i++]
+    // A path to a script: keep the file name (the tail), not the long directory.
+    const script = name.includes('/') && !name.endsWith('/')
+    if (script) name = name.slice(name.lastIndexOf('/') + 1)
     const danger = DANGER.includes(name)
+    const word = (a: string) => /^[A-Za-z][\w-]*$/.test(a)
     if (SUB.includes(name) && i < t.length && !isFlag(t[i]) && !REDIR.test(t[i])) name += ' ' + t[i++]
+    else if (script && i < t.length && word(t[i])) name += ' ' + t[i++]
     else if (danger) {
       const arg = t.slice(i).find(a => !isFlag(a) && !REDIR.test(a))
       if (arg) name += ' ' + short(arg)
