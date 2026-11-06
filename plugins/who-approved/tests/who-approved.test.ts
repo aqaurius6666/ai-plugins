@@ -1,5 +1,5 @@
 import { expect, mock, test } from 'claude-code/testing'
-import { decidedBy, logSlug } from '../hooks/who-approved'
+import { classifierDenyReason, decidedBy, logSlug } from '../hooks/who-approved'
 
 const TRANSCRIPT = '/h/.claude/projects/-Users-me-codes-x/s1.jsonl'
 
@@ -84,6 +84,34 @@ test('classifier deny is attributed by tool_use_id', async ($, on) => {
   await clock.advance(200)
 
   expect(tees.map(t => t.line.event)).toEqual(['approval:classifier:denied'])
+})
+
+const DENY = 'Permission for this action was denied by the Claude Code auto mode classifier. ' +
+  'Reason: [Git Destructive]. If you have other tasks that don\'t depend on this action, continue working on those.'
+
+test('classifier deny reason is read from the tool result text', async () => {
+  expect(classifierDenyReason(DENY)).toBe('[Git Destructive]')
+  expect(classifierDenyReason(`Error: ${DENY}`)).toBe('[Git Destructive]')
+  expect(classifierDenyReason('Permission to use Bash has been denied.')).toBeUndefined()
+  expect(classifierDenyReason('Exit code 1')).toBeUndefined()
+  expect(classifierDenyReason(undefined)).toBeUndefined()
+})
+
+test('classifier deny is logged when PermissionDenied was skipped', async ($, on) => {
+  const { clock, tees } = await run($, on)
+  // No PermissionDenied: a higher-tier plugin took it. Only the result text shows the deny.
+  on('tool.check', () => ({ decision: 'ask', reason: 'This command requires approval' }))
+  on('classic.PermissionRequest', () => ({ decision: { behavior: 'deny', message: DENY } }))
+  on('tool.call', () => ({ result: {} }))
+
+  await $.session.start({ cwd: '/Users/me/codes/x', surface: 'desktop', isInteractive: true })
+  await $.classic.UserPromptSubmit({ prompt: 'go', permission_mode: 'auto', transcript_path: TRANSCRIPT } as never)
+  await $.tool.call({ tool: 'Bash', command: 'git push --force r main', tool_use_id: 'tu2' } as never)
+  await clock.advance(200)
+
+  expect(tees[0]!.line.event).toBe('approval:classifier:denied')
+  expect(tees[0]!.line.reason).toBe('[Git Destructive]')
+  expect(tees[0]!.line.deny).toContain('[Git Destructive]')
 })
 
 test('follows CLAUDE_CONFIG_DIR', async ($, on) => {

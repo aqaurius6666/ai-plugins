@@ -158,7 +158,7 @@ Built and tested for **auto mode**.
 **Accuracy**
 
 - **Classifier vs. user is told apart by the mode, not read directly.** With the classic events skipped, the mode comes only from `permissions.defaultMode` at session start. A session in another mode (started in default, or switched with Shift+Tab) logs the wrong `permission_mode`, and calls a person approved show as `classifier`.
-- **A classifier denial may not be logged as `classifier`.** It depends on the `PermissionDenied` classic event.
+- **A classifier denial is read from the tool result when `PermissionDenied` is skipped.** The mod matches Claude Code's fixed text (`Permission for this action was denied by the Claude Code auto mode classifier. Reason: …`) and logs `approval:classifier:denied` with the classifier's reason (e.g. `[Git Destructive]`) in `reason`. If Claude Code changes that text, such denials log as `ran` again.
 - **A user's "No" is detected by its fixed message.** Without it, the outcome is `ran`.
 - **`session` can name the wrong session** when several sessions run in one project. Join lines on `tool_use_id`, not `session`.
 - Calls from Claude Code's helper agents (for example prompt suggestions) can show as `unknown`.

@@ -32,6 +32,20 @@ export function decidedBy(
   return mode ? 'user' : 'user_or_classifier'
 }
 
+// Tool-result text of an auto-mode classifier deny (a Claude Code constant).
+// Read when a higher-tier plugin skips classic.PermissionDenied.
+const CLASSIFIER_DENY = 'Permission for this action was denied by the Claude Code auto mode classifier. Reason: '
+
+// The classifier's reason (e.g. "[Git Destructive]") if the text is its deny, else undefined.
+export function classifierDenyReason(text: string | undefined): string | undefined {
+  if (!text) return undefined
+  const body = text.startsWith('Error: ') ? text.slice(7) : text
+  if (!body.startsWith(CLASSIFIER_DENY)) return undefined
+  const rest = body.slice(CLASSIFIER_DENY.length)
+  const end = rest.indexOf('. If you have other tasks')
+  return (end > 0 ? rest.slice(0, end) : rest.split('. ')[0]!).trim()
+}
+
 // The transcript's project dir name, which Claude Code derives from cwd by
 // turning every non-alphanumeric into '-'. Classic events (our transcript_path
 // source) can be skipped by a higher-tier plugin, so derive it from cwd then.
@@ -140,7 +154,8 @@ export const register: Register = on => {
     const id = e.tool_use_id
     const c = id ? checks.get(id) : undefined
     const personAsked = c?.verdict === 'ask' && asked.delete(e.tool)
-    const classifierDenied = !!id && denied.delete(id)
+    const denyReason = r.isError ? classifierDenyReason(r.text) : undefined
+    const classifierDenied = (!!id && denied.delete(id)) || denyReason !== undefined
     if (id) checks.delete(id)
     // A mod loaded mid-session may never see session.start.
     if (!resolved) {
@@ -179,7 +194,7 @@ export const register: Register = on => {
       hook: c?.hook,
       plugin: c?.plugin,
       setting: c?.setting,
-      reason: c?.reason,
+      reason: denyReason ?? c?.reason,
       deny: refused ? clip(r.deny ?? r.text) : undefined,
     }
     const dir = `${resolved.root}/${logSlug(transcriptPath, cwd)}`
