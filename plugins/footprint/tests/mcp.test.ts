@@ -1,5 +1,4 @@
-// bun test: MCP call → what the map keeps. Named *.spec.ts so `claude plugin test` skips it.
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'claude-code/testing'
 
 import type { Filter, MapEvent } from '../types'
 

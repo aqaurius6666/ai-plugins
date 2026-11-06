@@ -1,5 +1,4 @@
-// bun test: the pure view model. Named *.spec.ts so `claude plugin test` skips it.
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'claude-code/testing'
 
 import type { Filter, KubeInfo, MapEvent, ProfileInfo } from '../types'
 
@@ -158,14 +157,15 @@ test('several operations on one object name it once', () => {
 
 describe('counting and retries', () => {
   const ev = (cmd: string, ok: boolean) => ({ cmd, ok }) as MapEvent
-  test.each([
+  for (const [list, says] of [
     [[ev('a', true)], 'worked'],
     [[ev('a', false)], 'failed'],
     [[ev('a', false), ev('a', false)], '2 calls, all failed'],
     [[ev('a', false), ev('a', true)], '2 calls, last worked'],
     [[ev('a', true), ev('b', true), ev('c', true)], '3 calls'],
     [[ev('a', true), ev('a', false)], '2 calls, last failed'],
-  ])('%j → %s', (list, says) => expect(saysOf(list)).toBe(says))
+  ] as const)
+    test(`${JSON.stringify(list)} → ${says}`, () => expect(saysOf([...list])).toBe(says))
 })
 
 describe('where it ran: no level invented', () => {

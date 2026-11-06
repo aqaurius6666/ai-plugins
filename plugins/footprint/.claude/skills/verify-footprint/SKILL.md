@@ -1,6 +1,6 @@
 ---
 name: verify-footprint
-description: Drive the real footprint Claude Code mod (this repo) end to end. Launches an interactive `claude` with this checkout loaded via --plugin-dir inside tmux, makes the nested Claude run aws/kubectl commands, then reads the /map pane and the /map export trace. Use to prove a change to hooks/*.ts or hooks/register.tsx works in the real app, not just in `bun test` / `claude plugin test`.
+description: Drive the real footprint Claude Code mod (this repo) end to end. Launches an interactive `claude` with this checkout loaded via --plugin-dir inside tmux, makes the nested Claude run aws/kubectl commands, then reads the /map pane and the /map export trace. Use to prove a change to hooks/*.ts or hooks/register.tsx works in the real app, not just in `claude plugin test`.
 ---
 
 # Verify footprint
@@ -12,7 +12,7 @@ Every step goes through the helper `.claude/skills/verify-footprint/drive.sh` (r
 ## Safety rules (read first)
 
 - **Only offline, failing commands.** `drive.sh launch` points `AWS_CONFIG_FILE`, `AWS_SHARED_CREDENTIALS_FILE` and `KUBECONFIG` at empty scratch files. Every `aws`/`kubectl` call (the nested Claude's and the mod's own `aws sts get-caller-identity` lookups) then fails locally. Never remove that isolation, and still use a profile/context that does not exist (`fpv-none`).
-- **Prefer read verbs.** `describe-*`, `get`, `list-*`. A destructive verb (even against a fake profile) was blocked by the auto mode classifier in an earlier attempt. To see the `CHANGED` / write-colour paths, rely on `bun test spec` and `claude plugin test .`, or ask the user first.
+- **Prefer read verbs.** `describe-*`, `get`, `list-*`. A destructive verb (even against a fake profile) was blocked by the auto mode classifier in an earlier attempt. To see the `CHANGED` / write-colour paths, rely on `claude plugin test .`, or ask the user first.
 - **Keep the user's settings and hooks on.** Do not launch with `--setting-sources` or anything that strips the user's hooks or permission rules.
 - **Never put the `claude` alias's env values into a file.** `drive.sh` types `claude ...` into the tmux shell so the user's alias supplies auth.
 
@@ -37,7 +37,7 @@ Teardown is `drive.sh teardown run1` (see Cleanup).
 
 Read-only. Expect `ok` on: tmux session, session id, claude banner (`Claude Code v...`), `idle at prompt`. `info pane command` shows the claude version (e.g. `2.1.289`), not `zsh`; if it says `zsh`, claude exited. `footprint pane is open` appears once `/map` was sent. Run it first whenever anything looks off.
 
-Pre-checks that are **not** proof (stubbed engine): `bun test spec`, `claude plugin test .`.
+Pre-checks that are **not** proof (stubbed engine): `claude plugin test .`.
 
 ## Drive
 
