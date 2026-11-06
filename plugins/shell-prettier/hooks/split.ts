@@ -186,8 +186,15 @@ export function summary(parts: Part[]): Span[][] {
     if (n && out.length) out.push({ text: p.sep === '|' ? ' | ' : ` ${p.sep} `, kind: 'sep' })
     const t = tokens(p.text)
     let i = 0
-    while (i < t.length && /^\w+=/.test(t[i])) i++
+    // Leading assignments show as their name: `F=/home` is `F=`.
+    const vars: Span[] = []
+    for (; i < t.length && /^\w+=/.test(t[i]); i++) {
+      const v = t[i].slice(0, t[i].indexOf('=') + 1)
+      vars.push({ text: (vars.length ? ' ' : '') + v, kind: isSensitive(t[i]) ? 'danger' : 'arg' })
+    }
+    out.push(...vars)
     if (i >= t.length) return
+    if (vars.length) out.push({ text: ' ', kind: 'sep' })
     let name = t[i++]
     // A path to a script: keep the file name (the tail), not the long directory.
     if (name.includes('/') && !name.endsWith('/')) name = tail(name)
