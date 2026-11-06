@@ -1,6 +1,6 @@
 {
   "name": "shell-prettier",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Pane showing the Bash command waiting for approval, one command per line",
   "types": "./types/index.d.ts"
 }
