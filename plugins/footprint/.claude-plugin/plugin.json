@@ -3,7 +3,7 @@
   "version": "0.2.0",
   "description": "Live map of the aws and kubectl commands and MCP tool calls Claude runs: which account, region, cluster and namespace were touched, and whether each action read, wrote, destroyed or exposed credentials.",
   "author": {
-    "name": "nguyen.duy.vu"
+    "name": "aqaurius6666"
   },
   "types": "./types/index.d.ts"
 }
