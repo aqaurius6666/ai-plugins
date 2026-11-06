@@ -88,3 +88,18 @@ test('summary: one line, names + redirect target, joined by separators', () => {
   expect(s('./run.sh -v')).toEqual('run.sh')
   expect(s('cat /Users/a.b/codes/proj/README.md')).toEqual('cat README.md')
 })
+
+test('danger: env, rm by path, shell rc files and secrets', () => {
+  const k = (l: string) => colorize(l, true).map(s => `${s.kind}:${s.text}`)
+  expect(k('env')).toEqual(['danger:env'])
+  expect(k('printenv HOME')).toEqual(['danger:printenv', 'arg:HOME'])
+  expect(k('/bin/rm x')).toEqual(['danger:/bin/rm', 'arg:x'])
+  expect(k('cat ~/.zshrc')).toEqual(['cmd:cat', 'danger:~/.zshrc'])
+  expect(k('echo x >> ~/.bashrc')).toEqual(['cmd:echo', 'arg:x', 'redir:>>', 'danger:~/.bashrc'])
+  expect(k('cat .env.local')).toEqual(['cmd:cat', 'danger:.env.local'])
+  expect(k('cat ~/.ssh/id_ed25519')).toEqual(['cmd:cat', 'danger:~/.ssh/id_ed25519'])
+  expect(k('cat .environment')).toEqual(['cmd:cat', 'arg:.environment'])
+  const sum = (c: string) => summary(split(c)).flat().map(x => `${x.kind}:${x.text}`)
+  expect(sum('cat ~/.zshrc')).toEqual(['danger:cat .zshrc'])
+  expect(sum('echo x > .env')).toEqual(['cmd:echo x', 'danger: > .env'])
+})

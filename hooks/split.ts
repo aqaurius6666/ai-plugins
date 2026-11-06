@@ -123,7 +123,13 @@ export function wrap(text: string, width = WIDTH): string[] {
 export type Kind = 'sep' | 'cmd' | 'danger' | 'flag' | 'str' | 'redir' | 'arg'
 export type Span = { text: string; kind: Kind }
 
-const DANGER = ['rm', 'rmdir', 'sudo', 'dd', 'mkfs', 'shred', 'kill', 'killall', 'truncate']
+const DANGER = ['rm', 'rmdir', 'sudo', 'dd', 'mkfs', 'shred', 'kill', 'killall', 'truncate', 'env', 'printenv']
+// A command name, a path to one trimmed to its file name (`/bin/rm` is `rm`).
+const isDangerCmd = (t: string) => DANGER.includes(t.slice(t.lastIndexOf('/') + 1))
+// Shell startup files, secrets and credentials: reading or writing them is risky.
+const SENSITIVE =
+  /(^|[\/=:'"])(\.(zshrc|zshenv|zprofile|zlogin|bashrc|bash_profile|bash_login|profile|env(\.[\w.-]+)?|envrc|netrc|npmrc|pypirc|git-credentials|ssh|aws|gnupg|kube|docker)|id_(rsa|ecdsa|ed25519)[\w.]*)([\/'"]|$)/
+export const isSensitive = (t: string) => SENSITIVE.test(t)
 const DANGER_FLAGS = [...EXEC, '-delete']
 const REDIR = /^(\d*>>?|&>>?|\d*<)/
 
@@ -137,16 +143,18 @@ export function colorize(line: string, first: boolean): Span[] {
   for (const tok of tokens(line)) {
     let kind: Kind
     if (redirTarget) {
-      kind = 'redir'
+      kind = isSensitive(tok) ? 'danger' : 'redir'
       redirTarget = false
     } else if (REDIR.test(tok)) {
-      kind = 'redir'
+      kind = isSensitive(tok) ? 'danger' : 'redir'
       redirTarget = REDIR.exec(tok)![0] === tok
     } else if (!cmdDone && !/^\w+=/.test(tok)) {
-      kind = DANGER.includes(tok) ? 'danger' : 'cmd'
+      kind = isDangerCmd(tok) || isSensitive(tok) ? 'danger' : 'cmd'
       cmdDone = true
     } else if (isFlag(tok)) {
       kind = DANGER_FLAGS.includes(tok) ? 'danger' : 'flag'
+    } else if (isSensitive(tok)) {
+      kind = 'danger'
     } else if (/^['"`]/.test(tok)) {
       kind = 'str'
     } else {
@@ -179,13 +187,14 @@ export function summary(parts: Part[]): Span[][] {
     let name = t[i++]
     // A path to a script: keep the file name (the tail), not the long directory.
     if (name.includes('/') && !name.endsWith('/')) name = tail(name)
-    const danger = DANGER.includes(name)
+    let danger = isDangerCmd(name)
     // The command plus its first argument (not a flag or redirect).
     let arg: string | undefined
     for (const a of t.slice(i)) {
       if (REDIR.test(a)) break
       if (!isFlag(a)) {
         arg = a
+        if (isSensitive(a)) danger = true
         break
       }
     }
@@ -195,7 +204,7 @@ export function summary(parts: Part[]): Span[][] {
       const m = REDIR.exec(t[i])
       if (!m) continue
       const target = m[0] === t[i] ? t[i + 1] : t[i].slice(m[0].length)
-      if (target) out.push({ text: ` ${m[0]} ${short(target)}`, kind: 'redir' })
+      if (target) out.push({ text: ` ${m[0]} ${short(target)}`, kind: isSensitive(target) ? 'danger' : 'redir' })
     }
   })
 
