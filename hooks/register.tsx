@@ -2,7 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { Register } from 'claude-code'
 
 import type { Pending } from '../types'
-import { colorize, split, summary, wrap } from './split'
+import { colorize, split, summary, wrap, WIDTH } from './split'
 import type { Kind } from './split'
 
 const PANE = 'shell-prettier'
@@ -43,6 +43,8 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)
     const list = await read($, pending)
+    // Pane body width; the 3 is the separator column every line starts with.
+    const cols = e.props.bodyColumns > 0 ? e.props.bodyColumns : WIDTH
 
     return (
       <Box flexDirection="column">
@@ -61,9 +63,9 @@ export const register: Register = on => {
                       ))}
                     </Text>
                   ))}
-                  <Text dimColor>{'─'.repeat(20)}</Text>
+                  <Text dimColor>{'─'.repeat(cols)}</Text>
                   {parts.flatMap(part =>
-                    wrap(part.text).map((line, i) => (
+                    wrap(part.text, cols - 3).map((line, i) => (
                       <Text mono>
                         <Text dimColor={part.sep !== '|'} color={part.sep === '|' ? 'permission' : undefined}>
                           {(i === 0 ? part.sep : '').padEnd(3)}
