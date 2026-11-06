@@ -215,8 +215,7 @@ It prints either plain text (the first non-empty line is used) or JSON:
 
 ```sh
 /plugin-types             # in Claude Code: writes API types to .claude/types
-bun test .spec.ts         # unit specs; the filter keeps bun off register.test.tsx
-claude plugin test        # hook tests in the plugin test kit
+claude plugin test        # all tests (pure logic and hooks) in the plugin test kit
 claude plugin validate    # checks the hook and API footprint
 ```
 

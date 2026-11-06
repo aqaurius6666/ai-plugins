@@ -1,5 +1,5 @@
 // Probe runner and cache for `<id>.default` and `<id>.label` argv.
-// Pure: the caller injects `run` ($.process.run), so bun specs cover it without an engine.
+// Pure: the caller injects `run` ($.process.run), so tests cover it with a fake run.
 
 export type RunResult = { exitCode: number; stdout: string; stderr: string }
 export type Run = (

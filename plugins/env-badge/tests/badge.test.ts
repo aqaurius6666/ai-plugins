@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'claude-code/testing'
 
 import { Resolver } from '../hooks/badge'
 import { configOf } from '../hooks/config'

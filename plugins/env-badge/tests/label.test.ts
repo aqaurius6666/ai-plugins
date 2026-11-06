@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'claude-code/testing'
 
 import { Cache, expandHome, parseLabel, probe, type Run, sanitize } from '../hooks/label'
 
