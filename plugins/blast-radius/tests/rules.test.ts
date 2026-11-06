@@ -1,7 +1,8 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'claude-code/testing'
 
 import { parse, segments } from '../hooks/parse'
 import { optionsOf, plan, rulesOf } from '../hooks/rules'
+import examples from '../examples/rules'
 
 const kdel = { id: 'kdel', match: /^kubectl delete (.+)$/, preview: 'kubectl delete $1 --dry-run=server -o name' }
 const rmls = { id: 'rmls', match: /^rm -rf (\S+)$/, preview: 'ls $1' }
@@ -61,8 +62,8 @@ describe('rules', () => {
   })
 })
 
-describe('examples/rules.json', async () => {
-  const opts = optionsOf([await Bun.file(`${import.meta.dir}/../examples/rules.json`).json()])
+describe('examples/rules.ts', () => {
+  const opts = optionsOf([examples])
   const { rules, errors } = rulesOf(opts)
   const argv = (cmd: string) => plans(cmd, rules).map(p => ('argv' in p ? p.argv.join(' ') : `skip: ${p.skip}`))
 
@@ -71,7 +72,7 @@ describe('examples/rules.json', async () => {
     expect(rules).toHaveLength((opts.rules as unknown[]).length)
   })
 
-  test.each([
+  for (const [cmd, want] of [
     ['rm -rf build dist', 'ls -la build dist'],
     ['rm -Rf build', 'ls -la build'],
     ['kubectl delete pod a -n web', 'kubectl delete pod a -n web --dry-run=server -o name'],
@@ -90,9 +91,10 @@ describe('examples/rules.json', async () => {
     ['rsync -a --delete src/ dst/', 'rsync --dry-run --itemize-changes -a --delete src/ dst/'],
     ['aws s3 rm s3://b/k --recursive', 'aws s3 rm s3://b/k --recursive --dryrun'],
     ['docker system prune -af', 'docker system df'],
-  ])('%s → %s', (cmd, want) => {
-    expect(argv(cmd)).toEqual([want])
-  })
+  ])
+    test(`${cmd} → ${want}`, () => {
+      expect(argv(cmd)).toEqual([want])
+    })
 
   test('leaves look-alikes alone', () => {
     for (const cmd of ['rm a', 'kubectl get pods', 'terraform apply plan.out', 'git push origin main', 'git stash pop', 'find . -name x', 'rsync -a a b'])

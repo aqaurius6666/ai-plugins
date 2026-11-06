@@ -115,7 +115,7 @@ Settings are read on every prompt: edits apply without a reload. A broken rule s
 - `match` is a JavaScript regex, tested against **each command of a chain or pipe on its own**: in `cd app && kubectl delete pod a | tee log` it sees `cd app`, `kubectl delete pod a` and `tee log`. `VAR=x` and `sudo` prefixes are dropped first.
 - `preview` fills `$0`-`$9` from the match, then splits into words the way the shell would (quotes kept). It runs in the directory a `cd` earlier in the chain left, 10 s at most.
 
-Ready-made rules, each covered by a test, are in [`examples/rules.json`](examples/rules.json). Copy the ones you want:
+Ready-made rules, each covered by a test, are in [`examples/rules.ts`](examples/rules.ts) (plain JSON after `export default`). Copy the ones you want:
 
 | Command | Preview |
 | --- | --- |
@@ -196,8 +196,7 @@ CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude --plugin-dir /path/to/claude-blast-ra
 Checks:
 
 ```bash
-bun test                      # tests/*.spec.ts: parser, probes, rules
-claude plugin test .          # tests/*.test.ts, against the engine
+claude plugin test .          # tests/*.test.ts: parser, probes, rules, hooks
 bun x tsc -p .                # types
 claude plugin validate .      # manifests
 ```

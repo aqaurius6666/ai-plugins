@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'claude-code/testing'
 
 import { format, size } from '../hooks/format'
 import { parse } from '../hooks/parse'
