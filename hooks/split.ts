@@ -123,7 +123,10 @@ export function wrap(text: string, width = WIDTH): string[] {
 export type Kind = 'sep' | 'cmd' | 'danger' | 'flag' | 'str' | 'redir' | 'arg'
 export type Span = { text: string; kind: Kind }
 
-const DANGER = ['rm', 'rmdir', 'sudo', 'dd', 'mkfs', 'shred', 'kill', 'killall', 'truncate', 'env', 'printenv']
+const DANGER = ['rm', 'rmdir', 'sudo', 'dd', 'mkfs', 'shred', 'kill', 'killall', 'truncate', 'env', 'printenv', 'chmod', 'mv']
+// A shell fed by a pipe runs whatever came in: `curl … | sh`.
+const SHELLS = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']
+const isShell = (t: string) => SHELLS.includes(t.slice(t.lastIndexOf('/') + 1))
 // A command name, a path to one trimmed to its file name (`/bin/rm` is `rm`).
 const isDangerCmd = (t: string) => DANGER.includes(t.slice(t.lastIndexOf('/') + 1))
 // Shell startup files, secrets and credentials: reading or writing them is risky.
@@ -134,8 +137,9 @@ const DANGER_FLAGS = [...EXEC, '-delete']
 const REDIR = /^(\d*>>?|&>>?|\d*<)/
 
 // One display line as colored spans. `first` is true for the line that holds the
-// command name (the first line of a part). Display only; spacing is normalised.
-export function colorize(line: string, first: boolean): Span[] {
+// command name (the first line of a part); `piped` when that part reads a pipe.
+// Display only; spacing is normalised.
+export function colorize(line: string, first: boolean, piped = false): Span[] {
   const out: Span[] = []
   let cmdDone = !first
   let redirTarget = false
@@ -149,7 +153,7 @@ export function colorize(line: string, first: boolean): Span[] {
       kind = isSensitive(tok) ? 'danger' : 'redir'
       redirTarget = REDIR.exec(tok)![0] === tok
     } else if (!cmdDone && !/^\w+=/.test(tok)) {
-      kind = isDangerCmd(tok) || isSensitive(tok) ? 'danger' : 'cmd'
+      kind = isDangerCmd(tok) || isSensitive(tok) || (piped && isShell(tok)) ? 'danger' : 'cmd'
       cmdDone = true
     } else if (isFlag(tok)) {
       kind = DANGER_FLAGS.includes(tok) ? 'danger' : 'flag'
@@ -187,7 +191,7 @@ export function summary(parts: Part[]): Span[][] {
     let name = t[i++]
     // A path to a script: keep the file name (the tail), not the long directory.
     if (name.includes('/') && !name.endsWith('/')) name = tail(name)
-    let danger = isDangerCmd(name)
+    let danger = isDangerCmd(name) || (p.sep === '|' && isShell(name))
     // The command plus its first argument (not a flag or redirect).
     let arg: string | undefined
     for (const a of t.slice(i)) {

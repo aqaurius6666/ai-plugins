@@ -103,3 +103,13 @@ test('danger: env, rm by path, shell rc files and secrets', () => {
   expect(sum('cat ~/.zshrc')).toEqual(['danger:cat .zshrc'])
   expect(sum('echo x > .env')).toEqual(['cmd:echo x', 'danger: > .env'])
 })
+
+test('danger: chmod, mv, a shell fed by a pipe', () => {
+  const k = (l: string, piped = false) => colorize(l, true, piped).map(s => `${s.kind}:${s.text}`)
+  expect(k('chmod 777 x')).toEqual(['danger:chmod', 'arg:777', 'arg:x'])
+  expect(k('mv a b')).toEqual(['danger:mv', 'arg:a', 'arg:b'])
+  expect(k('sh', true)).toEqual(['danger:sh'])
+  expect(k('bash script.sh')).toEqual(['cmd:bash', 'arg:script.sh'])
+  const sum = (c: string) => summary(split(c)).flat().map(x => `${x.kind}:${x.text}`)
+  expect(sum('curl -sL x.sh | sh')).toEqual(['cmd:curl x.sh', 'sep: | ', 'danger:sh'])
+})

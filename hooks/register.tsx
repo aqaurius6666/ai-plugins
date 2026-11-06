@@ -71,7 +71,7 @@ export const register: Register = on => {
                           {(i === 0 ? part.sep : '').padEnd(3)}
                         </Text>
                         {i === 0 ? '' : '  '}
-                        {colorize(line, i === 0).map((s, j) => (
+                        {colorize(line, i === 0, part.sep === '|').map((s, j) => (
                           <Text {...COLOR[s.kind]}>{(j ? ' ' : '') + s.text}</Text>
                         ))}
                       </Text>
