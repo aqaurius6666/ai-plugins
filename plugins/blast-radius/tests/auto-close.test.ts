@@ -25,12 +25,17 @@ test('pane opened for a prompt closes when the prompt is answered', async ($, on
   on('fs.stat', () => ({ deny: 'ENOENT' }))
   on('fs.list', () => ({ value: [] }))
   on('process.run', () => ({ value: { exitCode: 1, stdout: '', stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }))
-  on('tool.check', () => ({ decision: 'ask' }))
+  // `$.tool.call` raises `tool.check` itself first, as a background loop with no prompt,
+  // where an ask refuses the call: only the dialog's own check below asks
+  let inDialog = false
+  on('tool.check', () => ({ decision: inDialog ? 'ask' : 'allow' }))
   let checked = 0
   // stands for core: the dialog (the check) and the person's "no", given once the pane is up
   on('tool.call', { tool: 'Bash' }, async (_, e) => {
     const isOpen = new Promise<void>(r => (opened = r))
+    inDialog = true
     await $.tool.check({ tool: 'Bash', input: { command: e.command }, tool_use_id: e.tool_use_id })
+    inDialog = false
     checked++
     await isOpen
     return { deny: 'The user said no' }
