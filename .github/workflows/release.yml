@@ -1,0 +1,22 @@
+name: release
+
+# release-please manifest mode: one release PR per plugin, driven by Conventional
+# Commits touching plugins/<name>/**. Merging a release PR bumps that plugin's
+# .claude-plugin/plugin.json, updates its CHANGELOG and tags <name>-v<version>.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json

@@ -1,0 +1,39 @@
+{
+  "name": "safeinfra",
+  "description": "Claude Code plugins by safeinfra",
+  "owner": {
+    "name": "safeinfra"
+  },
+  "plugins": [
+    {
+      "name": "footprint",
+      "source": "./plugins/footprint",
+      "description": "Live map of the aws and kubectl commands and MCP tool calls Claude runs: which account, region, cluster and namespace were touched, and whether each action read, wrote, destroyed or exposed credentials."
+    },
+    {
+      "name": "env-badge",
+      "source": "./plugins/env-badge",
+      "description": "A badge under each Bash tool row naming the environment the command targets (AWS profile, kube context, ...)."
+    },
+    {
+      "name": "blast-radius",
+      "source": "./plugins/blast-radius",
+      "description": "When a Bash command asks for permission, preview its blast radius: rm targets measured plus your own regex -> dry-run rules."
+    },
+    {
+      "name": "slash-alias",
+      "source": "./plugins/slash-alias",
+      "description": "Expand short slash aliases to the original command in the prompt box with Tab."
+    },
+    {
+      "name": "shell-prettier",
+      "source": "./plugins/shell-prettier",
+      "description": "Pane showing the Bash command waiting for approval, one command per line."
+    },
+    {
+      "name": "who-approved",
+      "source": "./plugins/who-approved",
+      "description": "Logs who approved each tool call (a hook, a settings rule, the auto-mode classifier, or a person) to a local JSONL file. Log only: never changes the decision."
+    }
+  ]
+}

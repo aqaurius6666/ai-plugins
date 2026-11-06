@@ -1,0 +1,41 @@
+# ai-plugins
+
+Personal Claude Code plugins, one monorepo, one marketplace (`safeinfra`).
+
+## Install
+
+```
+/plugin marketplace add <owner>/ai-plugins
+/plugin install <plugin>@safeinfra
+```
+
+## Plugins
+
+| Plugin | What it does |
+|---|---|
+| [blast-radius](plugins/blast-radius) | Preview what a Bash command (rm, chains, pipes) would affect, under the permission dialog |
+| [env-badge](plugins/env-badge) | Badge under each Bash row naming the target env (AWS profile, kube context) |
+| [footprint](plugins/footprint) | Live map of aws/kubectl commands and MCP calls: what was touched, read vs write |
+| [shell-prettier](plugins/shell-prettier) | Pane showing the pending Bash command, one command per line |
+| [slash-alias](plugins/slash-alias) | Expand short slash aliases with Tab |
+| [who-approved](plugins/who-approved) | Log who approved each tool call to a JSONL file |
+
+## Development
+
+- Test one plugin: `cd plugins/<name> && bun test`
+- `register.test.ts(x)` and `*.test.ts` need `claude plugin test` (module `claude-code/testing`); plain `bun test` cannot load them.
+- All plugins extend `tsconfig.base.json`.
+- Commits follow Conventional Commits; scope = plugin name, e.g. `fix(footprint): ...`.
+
+## Releases
+
+- release-please manifest mode: one release PR per plugin, from commits touching `plugins/<name>/**`.
+- Merging a release PR bumps `plugins/<name>/.claude-plugin/plugin.json`, writes the changelog, tags `<name>-v<version>`.
+- Config: `release-please-config.json`, `.release-please-manifest.json`, `.github/workflows/release.yml`.
+- `commit-lint.yml` checks commit subjects and PR title on every PR.
+
+## TODO
+
+- [ ] `packages/shared`: bash parsing (`blast-radius/hooks/parse.ts`, `footprint/hooks/parse.ts`, `shell-prettier/hooks/split.ts`)
+- [ ] Shared `config.ts` (env-badge, slash-alias, who-approved each have one)
+- [ ] Shared `types/index.d.ts` (blast-radius, footprint, shell-prettier)

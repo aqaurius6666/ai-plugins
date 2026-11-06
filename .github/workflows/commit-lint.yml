@@ -1,6 +1,6 @@
 name: commit-lint
 
-# Enforce Conventional Commits on PRs so bump-version can read them.
+# Enforce Conventional Commits on PRs so release-please can read them.
 # Checks every non-merge commit in the PR plus the PR title (used on squash merge).
 
 on:
