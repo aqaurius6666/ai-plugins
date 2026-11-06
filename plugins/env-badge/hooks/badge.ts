@@ -1,5 +1,5 @@
 // command -> badges: parse, session default, label script, tier, format.
-// Pure: `run` is injected, so bun specs cover it without an engine.
+// Pure: `run` is injected, so tests cover it with a fake run.
 
 import { type Config, type Rule, tierOf } from './config'
 import { targetsOf } from './env'

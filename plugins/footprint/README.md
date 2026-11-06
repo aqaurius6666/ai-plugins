@@ -106,10 +106,6 @@ On a terminal too narrow for the pane, `/map` says so; calls are still recorded 
 ## Develop
 
 ```bash
-bun test spec
-```
-
-```bash
 claude plugin test .
 ```
 

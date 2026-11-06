@@ -22,8 +22,8 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 
 ## Development
 
-- Test one plugin: `cd plugins/<name> && bun test`
-- `register.test.ts(x)` and `*.test.ts` need `claude plugin test` (module `claude-code/testing`); plain `bun test` cannot load them.
+- Test one plugin: `cd plugins/<name> && claude plugin test .`
+- Every test is a `*.test.ts(x)` importing `claude-code/testing`. The kit has no fs, network or process, and imports only code files (no `.json`).
 - All plugins extend `tsconfig.base.json`.
 - Commits and PR titles must be `<type>(<plugin>): <subject>`, e.g. `fix(footprint): ...`. Use `repo` as plugin for root-level changes.
 - One commit per plugin: a commit may only touch `plugins/<plugin>/**` (or, for `repo`, nothing under `plugins/`). Touching several plugins? One commit each, then merge the PR with "rebase and merge", not squash.

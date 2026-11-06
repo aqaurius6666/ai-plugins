@@ -1,4 +1,5 @@
-{
+// Copy the keys you want into a settings.json. Kept as .ts so `claude plugin test` can import it.
+export default {
   "pluginConfigs": {
     "blast-radius": {
       "options": {

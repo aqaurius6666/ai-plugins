@@ -1,5 +1,4 @@
-// bun test: pure parser. Named *.spec.ts so `claude plugin test` (which runs *.test.ts[x]) skips it.
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'claude-code/testing'
 
 import { configOf } from '../hooks/config'
 import { mentionsAny, targetsOf } from '../hooks/env'

@@ -171,8 +171,7 @@ Built and tested for **auto mode**.
 
 | Command | What |
 | --- | --- |
-| `bun test` | `tests/*.spec.ts`, pure logic |
-| `claude plugin test .` | `tests/*.test.ts`, against the engine |
+| `claude plugin test .` | `tests/*.test.ts`: pure logic and hooks, against the engine |
 | `bun x tsc -p .` | Type check |
 | `claude plugin validate .` | Validate the plugin |
 
