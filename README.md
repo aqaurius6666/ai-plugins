@@ -5,7 +5,7 @@ Personal Claude Code plugins, one monorepo, one marketplace (`safeinfra`).
 ## Install
 
 ```
-/plugin marketplace add <owner>/ai-plugins
+/plugin marketplace add aqaurius6666/ai-plugins
 /plugin install <plugin>@safeinfra
 ```
 
