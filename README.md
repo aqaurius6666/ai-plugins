@@ -1,12 +1,12 @@
 # ai-plugins
 
-Personal Claude Code plugins, one monorepo, one marketplace (`safeinfra`).
+Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 
 ## Install
 
 ```
 /plugin marketplace add aqaurius6666/ai-plugins
-/plugin install <plugin>@safeinfra
+/plugin install <plugin>@aqaurius6666
 ```
 
 ## Plugins
