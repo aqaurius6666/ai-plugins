@@ -124,8 +124,8 @@ export type Kind = 'sep' | 'cmd' | 'danger' | 'flag' | 'str' | 'redir' | 'arg'
 export type Span = { text: string; kind: Kind }
 
 const DANGER = ['rm', 'rmdir', 'sudo', 'dd', 'mkfs', 'shred', 'kill', 'killall', 'truncate', 'env', 'printenv', 'chmod', 'mv']
-// A shell fed by a pipe runs whatever came in: `curl … | sh`.
-const SHELLS = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish']
+// A shell or interpreter fed by a pipe runs whatever came in: `curl … | sh`.
+const SHELLS = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'python', 'python3', 'node', 'perl']
 const isShell = (t: string) => SHELLS.includes(t.slice(t.lastIndexOf('/') + 1))
 // A command name, a path to one trimmed to its file name (`/bin/rm` is `rm`).
 const isDangerCmd = (t: string) => DANGER.includes(t.slice(t.lastIndexOf('/') + 1))
