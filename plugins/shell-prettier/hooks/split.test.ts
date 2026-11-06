@@ -80,7 +80,9 @@ test('summary: one line, names + redirect target, joined by separators', () => {
   expect(s(`cd /a/b ; printf '%s' x > dbg_test.go ; go test -v . | head ; rm dbg_test.go`)).toEqual(
     'cd b\nprintf \'%s\' > dbg_test.go\ngo test | head\nrm dbg_test.go',
   )
-  expect(s('FOO=1 git add . && git commit -m x')).toEqual('git add && git commit')
+  expect(s('FOO=1 git add . && git commit -m x')).toEqual('FOO= git add && git commit')
+  expect(s('F=/home; cd $F')).toEqual('F=\ncd $F')
+  expect(s('A=1 B=2 make')).toEqual('A= B= make')
   // Long script path: show the file name and subcommand, not the path head.
   expect(s('printf x | /Users/a.b/.claude/skills/create-pr/scripts/git-ops.sh update-pr --body 2>&1 | tail -2')).toEqual(
     'printf x | git-ops.sh update-pr 2> &1 | tail',
