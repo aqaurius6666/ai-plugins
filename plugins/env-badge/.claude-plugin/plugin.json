@@ -3,7 +3,7 @@
   "version": "0.2.2",
   "description": "A badge under each Bash tool row naming the environment the command targets (AWS profile, kube context, ...). Rules, tiers, format and label scripts are configured in settings.json pluginConfigs. Display only: never touches tool output or model context.",
   "author": {
-    "name": "nguyen.duy.vu"
+    "name": "aqaurius6666"
   },
   "userConfig": {
     "enabled": {
