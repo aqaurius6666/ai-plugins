@@ -32,9 +32,11 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 ## Releases
 
 - release-please manifest mode: one release PR per plugin, from commits touching `plugins/<name>/**`.
-- Merging a release PR bumps `plugins/<name>/.claude-plugin/plugin.json`, writes the changelog, tags `<name>-v<version>`.
+- `release.yml` merges each release PR as soon as it opens, so every `feat`/`fix` on main is released at once.
+- A release PR bumps `plugins/<name>/.claude-plugin/plugin.json`, writes the changelog, tags `<name>--v<version>`.
+- Users get a new copy only when `version` changes; plugins load from `main` HEAD, so new installs may include unreleased commits.
 - Config: `release-please-config.json`, `.release-please-manifest.json`, `.github/workflows/release.yml`.
-- `commit-lint.yml` checks commit subjects and PR title on every PR.
+- `commit-lint.yml` checks commit subjects and PR title on every PR; `validate.yml` runs `claude plugin validate .`.
 
 ## TODO
 

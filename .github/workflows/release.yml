@@ -1,8 +1,13 @@
 name: release
 
 # release-please manifest mode: one release PR per plugin, driven by Conventional
-# Commits touching plugins/<name>/**. Merging a release PR bumps that plugin's
-# .claude-plugin/plugin.json, updates its CHANGELOG and tags <name>-v<version>.
+# Commits touching plugins/<name>/**. A release PR bumps that plugin's
+# .claude-plugin/plugin.json, updates its CHANGELOG and tags <name>--v<version>
+# (the tag format Claude Code resolves plugin dependency version ranges against).
+#
+# Release PRs are merged right away, so every feat/fix on main ships at once.
+# A merge pushed with GITHUB_TOKEN does not trigger workflows, so release-please
+# runs a second time in this job to tag the merged PRs.
 
 on:
   push:
@@ -12,11 +17,32 @@ permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: release
+
 jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
-      - uses: googleapis/release-please-action@v4
+      - id: rp
+        uses: googleapis/release-please-action@v4
+        with:
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      - name: Merge release PRs
+        if: steps.rp.outputs.prs_created == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PRS: ${{ steps.rp.outputs.prs }}
+        run: |
+          for n in $(jq -r '.[].number' <<< "$PRS"); do
+            gh pr merge "$n" --repo "$GITHUB_REPOSITORY" --squash
+          done
+
+      - name: Tag merged releases
+        if: steps.rp.outputs.prs_created == 'true'
+        uses: googleapis/release-please-action@v4
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json

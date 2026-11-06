@@ -1,0 +1,21 @@
+name: validate
+
+# Checks marketplace.json and every plugin's plugin.json.
+# Release PRs opened by release-please with GITHUB_TOKEN don't trigger pull_request
+# workflows, so the push-to-main run is what checks their plugin.json bump.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g @anthropic-ai/claude-code
+      - run: claude plugin validate .
