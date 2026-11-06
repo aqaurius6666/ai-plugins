@@ -24,7 +24,8 @@ jobs:
           HEAD: ${{ github.event.pull_request.head.sha }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          re='^(feat|fix|perf|refactor|docs|test|chore|ci|build|style|revert)(\([a-z0-9._/-]+\))?!?: .+'
+          # Scope is required: a plugin name, or "repo" for root-level changes.
+          re='^(feat|fix|perf|refactor|docs|test|chore|ci|build|style|revert)\((blast-radius|env-badge|footprint|shell-prettier|slash-alias|who-approved|repo)\)!?: .+'
           bad=0
           while IFS= read -r line; do
             sha=${line%% *}; subject=${line#* }
@@ -36,6 +37,8 @@ jobs:
             echo "::error::bad PR title: $TITLE"; bad=1
           fi
           if [ "$bad" = 1 ]; then
-            echo "Expected: <type>(<scope>)?!?: <subject>  types: feat fix perf refactor docs test chore ci build style revert"
+            echo "Expected: <type>(<plugin>): <subject>"
+            echo "types: feat fix perf refactor docs test chore ci build style revert"
+            echo "plugin: blast-radius env-badge footprint shell-prettier slash-alias who-approved, or repo for root changes"
             exit 1
           fi

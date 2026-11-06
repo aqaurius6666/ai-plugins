@@ -25,7 +25,7 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 - Test one plugin: `cd plugins/<name> && bun test`
 - `register.test.ts(x)` and `*.test.ts` need `claude plugin test` (module `claude-code/testing`); plain `bun test` cannot load them.
 - All plugins extend `tsconfig.base.json`.
-- Commits follow Conventional Commits; scope = plugin name, e.g. `fix(footprint): ...`.
+- Commits and PR titles must be `<type>(<plugin>): <subject>`, e.g. `fix(footprint): ...`. Use `repo` as plugin for root-level changes.
 
 ## Releases
 
