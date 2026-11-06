@@ -1,0 +1,4 @@
+{
+  "description": "footprint: captures aws/kubectl Bash calls and MCP tool calls, and draws them as a /map pane",
+  "modules": ["./register.tsx"]
+}
