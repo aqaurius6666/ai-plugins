@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Enable once per clone: git config core.hooksPath .githooks
+# Rules live in lint-commit.sh (CI runs the same script).
+
+subject=$(head -n1 "$1")
+
+# Let git's own merge commits through.
+case $subject in "Merge "*) exit 0 ;; esac
+
+git diff --cached --name-only | "$(dirname "$0")/lint-commit.sh" "$subject"

@@ -1,7 +1,8 @@
 name: commit-lint
 
-# Enforce Conventional Commits on PRs so release-please can read them.
-# Checks every non-merge commit in the PR plus the PR title (used on squash merge).
+# Rules live in .githooks/lint-commit.sh (the local commit-msg hook runs the same script).
+# Checks every non-merge commit (format + files match scope) and the PR title (format only).
+# Release PRs from release-please use "chore(main): release ..." and are skipped.
 
 on:
   pull_request:
@@ -12,33 +13,23 @@ permissions:
 
 jobs:
   lint:
+    if: ${{ !startsWith(github.head_ref, 'release-please--') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Check commit subjects and PR title
+      - name: Check commits and PR title
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
           TITLE: ${{ github.event.pull_request.title }}
         run: |
-          # Scope is required: a plugin name, or "repo" for root-level changes.
-          re='^(feat|fix|perf|refactor|docs|test|chore|ci|build|style|revert)\((blast-radius|env-badge|footprint|shell-prettier|slash-alias|who-approved|repo)\)!?: .+'
           bad=0
-          while IFS= read -r line; do
-            sha=${line%% *}; subject=${line#* }
-            if ! printf '%s' "$subject" | grep -qE "$re"; then
-              echo "::error::${sha:0:7} bad commit subject: $subject"; bad=1
-            fi
+          while IFS=' ' read -r sha subject; do
+            git diff-tree --no-commit-id --name-only -r "$sha" \
+              | .githooks/lint-commit.sh "$subject" || { echo "::error::${sha:0:7} $subject"; bad=1; }
           done < <(git log --no-merges --format='%H %s' "$BASE..$HEAD")
-          if ! printf '%s' "$TITLE" | grep -qE "$re"; then
-            echo "::error::bad PR title: $TITLE"; bad=1
-          fi
-          if [ "$bad" = 1 ]; then
-            echo "Expected: <type>(<plugin>): <subject>"
-            echo "types: feat fix perf refactor docs test chore ci build style revert"
-            echo "plugin: blast-radius env-badge footprint shell-prettier slash-alias who-approved, or repo for root changes"
-            exit 1
-          fi
+          .githooks/lint-commit.sh "$TITLE" --title < /dev/null || { echo "::error::bad PR title: $TITLE"; bad=1; }
+          exit $bad
