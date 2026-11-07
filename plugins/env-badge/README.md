@@ -14,7 +14,7 @@ Prod shows up red and bold. Staging is yellow. Everything else is green.
 
 When Claude Code folds several calls into one line (`Ran 3 shell commands`), the badges of the Bash calls inside go under that line, one per target.
 
-![env-badge in a Claude Code session: red, yellow and green badges under Bash rows](demo/env-badge-demo.gif)
+![env-badge in a Claude Code session: red, yellow and green badges under Bash rows](https://github.com/aqaurius6666/ai-plugins/blob/assets/env-badge/demo.gif?raw=true)
 
 The badge is only there to catch your eye. It doesn't block commands, change their output, or add anything to Claude's context.
 
@@ -226,7 +226,7 @@ CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude --plugin-dir . --settings '{"pluginCo
 
 The script path uses `$PWD` because label scripts aren't guaranteed to run from the repo directory.
 
-The demo GIF comes from [`demo/index.html`](demo/index.html). Edit the scenes there, then run `npm i --no-save playwright gifenc pngjs && node demo/record.mjs` (JetBrains Mono and Instrument Sans must be installed locally).
+The demo GIF and its source live on the [`assets`](https://github.com/aqaurius6666/ai-plugins/tree/assets/env-badge) branch. Edit the scenes in `env-badge/index.html` there, then run `npm i --no-save playwright gifenc pngjs && node record.mjs` (JetBrains Mono and Instrument Sans must be installed locally).
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org) (`<type>(<scope>)?!?: <subject>`), checked on every PR. Merging to `main` bumps `plugin.json` and tags `vX.Y.Z` from them: `feat!:`/`BREAKING CHANGE` → major, `feat:` → minor, `fix:`/`perf:`/`refactor:` → patch; `docs`, `test`, `chore`, `ci`, `build`, `style` don't bump.
 
