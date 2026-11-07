@@ -5,6 +5,16 @@
   "author": {
     "name": "aqaurius6666"
   },
+  "homepage": "https://github.com/aqaurius6666/ai-plugins/tree/main/plugins/env-badge",
+  "repository": "https://github.com/aqaurius6666/ai-plugins",
+  "license": "MIT",
+  "keywords": [
+    "bash",
+    "aws",
+    "kubernetes",
+    "environment",
+    "badge"
+  ],
   "userConfig": {
     "enabled": {
       "type": "boolean",

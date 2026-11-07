@@ -25,8 +25,7 @@ The badge is only there to catch your eye. It doesn't block commands, change the
 In Claude Code:
 
 ```
-/plugin marketplace add aqaurius6666/claude-env-badge
-/plugin install env-badge@env-badge
+/plugin install env-badge --marketplace aqaurius6666/ai-plugins
 ```
 
 env-badge uses function hooks, so start Claude Code with them turned on:
@@ -208,7 +207,7 @@ It prints either plain text (the first non-empty line is used) or JSON:
 [`examples/aws-label.sh`](examples/aws-label.sh) maps account-id profiles to names. It has no exec bit, so run it through `sh`:
 
 ```json
-"aws.label": ["sh", "~/path/to/claude-env-badge/examples/aws-label.sh"]
+"aws.label": ["sh", "~/path/to/ai-plugins/plugins/env-badge/examples/aws-label.sh"]
 ```
 
 ## Development
