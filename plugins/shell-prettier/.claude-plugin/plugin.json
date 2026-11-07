@@ -2,5 +2,17 @@
   "name": "shell-prettier",
   "version": "0.4.1",
   "description": "Pane showing the Bash command waiting for approval, one command per line",
+  "author": {
+    "name": "aqaurius6666"
+  },
+  "homepage": "https://github.com/aqaurius6666/ai-plugins/tree/main/plugins/shell-prettier",
+  "repository": "https://github.com/aqaurius6666/ai-plugins",
+  "license": "MIT",
+  "keywords": [
+    "bash",
+    "permissions",
+    "formatting",
+    "pane"
+  ],
   "types": "./types/index.d.ts"
 }

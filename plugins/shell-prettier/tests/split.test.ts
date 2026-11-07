@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { colorize, split, summary, wrap } from './split'
+import { colorize, split, summary, wrap } from '../hooks/split'
 
 const lines = (c: string) => split(c).map(p => `${p.sep}${p.sep ? ' ' : ''}${p.text}`)
 

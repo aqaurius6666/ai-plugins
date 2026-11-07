@@ -2,7 +2,7 @@
 
 A Claude Code mod. When a Bash command is about to ask for permission, it shows what the command would destroy, before you answer.
 
-![blast-radius demo: the side pane opens with an rm permission prompt and closes once it is declined, then opens again for a git clean dry-run and closes once approved](docs/demo.gif)
+![blast-radius demo: the side pane opens with an rm permission prompt and closes once it is declined, then opens again for a git clean dry-run and closes once approved](https://github.com/aqaurius6666/ai-plugins/blob/assets/blast-radius/demo.gif?raw=true)
 
 - **Built in:** every `rm` is measured: files, size, and how much git can't bring back.
 - **Your rules:** a regex per command and a read-only dry-run to run when it matches (`git clean -fdx` → `git clean -n -fdx`).
@@ -24,8 +24,7 @@ Without `CLAUDE_CODE_NO_FLICKER=1`, a multiplexer gets the main-screen layout, w
 **2. Install.**
 
 ```bash
-claude plugin marketplace add aqaurius6666/claude-blast-radius
-claude plugin install blast-radius@blast-radius
+claude plugin install blast-radius --marketplace aqaurius6666/ai-plugins
 ```
 
 **3. Start Claude Code** (or run `/reload-plugins` in a session already open), and check it loaded:
@@ -190,7 +189,7 @@ sequenceDiagram
 Run from a checkout for one session:
 
 ```bash
-CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude --plugin-dir /path/to/claude-blast-radius
+CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude --plugin-dir /path/to/ai-plugins/plugins/blast-radius
 ```
 
 Checks:

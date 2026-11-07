@@ -29,8 +29,7 @@ It draws nothing in the main window: the map lives only in the `/map` pane.
 In Claude Code:
 
 ```
-/plugin marketplace add aqaurius6666/claude-footprint
-/plugin install footprint@footprint
+/plugin install footprint --marketplace aqaurius6666/ai-plugins
 ```
 
 footprint uses function hooks, so start Claude Code with them turned on:
@@ -44,7 +43,7 @@ CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude
 Or load a checkout for one session:
 
 ```bash
-CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude --plugin-dir /path/to/claude-footprint
+CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude --plugin-dir /path/to/ai-plugins/plugins/footprint
 ```
 
 The mod runs `aws sts get-caller-identity --profile <p>` and `aws configure get region --profile <p>` once per profile your commands name, and `kubectl config current-context` / `kubectl config view` once, as child processes. All read-only; only the account id is kept.

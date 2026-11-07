@@ -1,4 +1,4 @@
 {
   "extends": "../../tsconfig.base.json",
-  "include": [".claude-plugin/types", "types", "hooks"]
+  "include": [".claude-plugin/types", "types", "hooks", "tests"]
 }

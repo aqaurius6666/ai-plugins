@@ -2,7 +2,17 @@
   "name": "slash-alias",
   "version": "0.1.0",
   "description": "Expand short slash aliases to the original command in the prompt box with Tab.",
-  "author": { "name": "slash-alias contributors" },
+  "author": {
+    "name": "aqaurius6666"
+  },
+  "homepage": "https://github.com/aqaurius6666/ai-plugins/tree/main/plugins/slash-alias",
+  "repository": "https://github.com/aqaurius6666/ai-plugins",
+  "license": "MIT",
+  "keywords": [
+    "slash-commands",
+    "alias",
+    "autocomplete"
+  ],
   "userConfig": {
     "enabled": {
       "type": "boolean",

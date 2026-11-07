@@ -5,5 +5,15 @@
   "author": {
     "name": "aqaurius6666"
   },
+  "homepage": "https://github.com/aqaurius6666/ai-plugins/tree/main/plugins/footprint",
+  "repository": "https://github.com/aqaurius6666/ai-plugins",
+  "license": "MIT",
+  "keywords": [
+    "aws",
+    "kubectl",
+    "mcp",
+    "audit",
+    "map"
+  ],
   "types": "./types/index.d.ts"
 }

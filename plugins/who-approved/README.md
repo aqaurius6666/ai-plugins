@@ -10,7 +10,7 @@ Claude Code shows none of these allows in the UI. One file now answers *"why did
 - 🪶 **Log only** — never allows, denies or rewrites a call.
 - 🏠 **Local** — a plain file on your disk. Nothing leaves the machine.
 
-![who-approved demo: Claude Code on the left, the approvals log filling in on the right](docs/demo.gif)
+![who-approved demo: Claude Code on the left, the approvals log filling in on the right](https://github.com/aqaurius6666/ai-plugins/blob/assets/who-approved/demo.gif?raw=true)
 
 ```json
 {"ts":"2026-11-06T09:41:12Z","event":"approval:classifier:ran","source":"who-approved","tool":"Bash","normalized_command":"git push -u origin main","permission_mode":"auto","tool_use_id":"toolu_01Ab…"}
@@ -34,17 +34,13 @@ Claude Code shows none of these allows in the UI. One file now answers *"why did
 Needs function hooks (`CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1` where not on by default).
 
 ```bash
-claude plugin marketplace add aqaurius6666/claude-who-approved
-```
-
-```bash
-claude plugin install who-approved@who-approved
+claude plugin install who-approved --marketplace aqaurius6666/ai-plugins
 ```
 
 Or for one session from a checkout:
 
 ```bash
-claude --plugin-dir /path/to/claude-who-approved
+claude --plugin-dir /path/to/ai-plugins/plugins/who-approved
 ```
 
 ## Who can approve

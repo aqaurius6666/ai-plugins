@@ -23,10 +23,13 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 ## Development
 
 - Test one plugin: `cd plugins/<name> && claude plugin test .`
-- Every test is a `*.test.ts(x)` importing `claude-code/testing`. The kit has no fs, network or process, and imports only code files (no `.json`).
+- Tests live in `plugins/<name>/tests/`. Every test is a `*.test.ts(x)` importing `claude-code/testing`. The kit has no fs, network or process, and imports only code files (no `.json`).
 - All plugins extend `tsconfig.base.json`.
 - Commits and PR titles must be `<type>(<plugin>): <subject>`, e.g. `fix(footprint): ...`. Use `repo` as plugin for root-level changes.
 - One commit per plugin: a commit may only touch `plugins/<plugin>/**` (or, for `repo`, nothing under `plugins/`). Touching several plugins? One commit each, then merge the PR with "rebase and merge", not squash.
+- Every `plugin.json` sets `author`, `homepage`, `repository`, `license` (MIT), `keywords`. Every README has an `/plugin install <name> --marketplace aqaurius6666/ai-plugins` line.
+- README media (gifs, demo sources) live on the `assets` branch, linked as `https://github.com/aqaurius6666/ai-plugins/blob/assets/<plugin>/<file>?raw=true`. Keep binaries off `main`: `/plugin install` copies the whole plugin folder.
+- Repo-level skills (e.g. `/maintain-verification-skill`) live in `.claude/skills/`; per-plugin verify skills in `plugins/<name>/.claude/skills/`.
 - Enable the local hook once per clone: `git config core.hooksPath .githooks`
 
 ## Releases
@@ -36,10 +39,14 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 - A release PR bumps `plugins/<name>/.claude-plugin/plugin.json`, writes the changelog, tags `<name>--v<version>`.
 - Users get a new copy only when `version` changes; plugins load from `main` HEAD, so new installs may include unreleased commits.
 - Config: `release-please-config.json`, `.release-please-manifest.json`, `.github/workflows/release.yml`.
-- `commit-lint.yml` checks commit subjects and PR title on every PR; `validate.yml` runs `claude plugin validate .`.
+- `commit-lint.yml` checks commit subjects and PR title on every PR; `validate.yml` runs `claude plugin validate .` and `claude plugin test` for every plugin.
 
 ## TODO
 
 - [ ] `packages/shared`: bash parsing (`blast-radius/hooks/parse.ts`, `footprint/hooks/parse.ts`, `shell-prettier/hooks/split.ts`)
 - [ ] Shared `config.ts` (env-badge, slash-alias, who-approved each have one)
 - [ ] Shared `types/index.d.ts` (blast-radius, footprint, shell-prettier)
+
+## License
+
+[MIT](LICENSE)
