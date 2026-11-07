@@ -1,6 +1,6 @@
 name: validate
 
-# Checks marketplace.json and every plugin's plugin.json.
+# Checks marketplace.json and every plugin's plugin.json, and runs every plugin's tests.
 # Release PRs opened by release-please with GITHUB_TOKEN don't trigger pull_request
 # workflows, so the push-to-main run is what checks their plugin.json bump.
 
@@ -19,3 +19,18 @@ jobs:
       - uses: actions/checkout@v4
       - run: npm install -g @anthropic-ai/claude-code
       - run: claude plugin validate .
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install -g @anthropic-ai/claude-code
+      - name: claude plugin test (every plugin)
+        run: |
+          bad=0
+          for dir in plugins/*/; do
+            echo "::group::${dir}"
+            (cd "$dir" && claude plugin test .) || { echo "::error::tests failed in ${dir}"; bad=1; }
+            echo "::endgroup::"
+          done
+          exit $bad
