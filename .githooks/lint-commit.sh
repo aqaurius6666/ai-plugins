@@ -17,7 +17,9 @@ subject=${1:?usage: lint-commit.sh <subject> [--title]}
 mode=${2:-}
 
 root=$(git rev-parse --show-toplevel)
-scopes=$(ls "$root/plugins" | paste -sd'|' -)
+files=$(cat)
+# Plugins named in the paths count too, so a commit that deletes a plugin can use its scope.
+scopes=$( { ls "$root/plugins"; printf '%s\n' "$files" | sed -n 's|^plugins/\([^/]*\)/.*|\1|p'; } | sort -u | paste -sd'|' -)
 re="^(feat|fix|perf|refactor|docs|test|chore|ci|build|style|revert)\(($scopes|repo)\)!?: .+"
 
 if ! [[ $subject =~ $re ]]; then
@@ -39,7 +41,7 @@ while IFS= read -r file; do
   else
     case $file in plugins/"$scope"/*) ;; *) echo "scope $scope but touches $file" >&2; bad=1 ;; esac
   fi
-done
+done <<< "$files"
 
 if [ "$bad" = 1 ]; then
   echo "split into one commit per plugin (git commit -p), or fix the scope" >&2
