@@ -28,6 +28,7 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 - Commits and PR titles must be `<type>(<plugin>): <subject>`, e.g. `fix(footprint): ...`. Use `repo` as plugin for root-level changes.
 - One commit per plugin: a commit may only touch `plugins/<plugin>/**` (or, for `repo`, nothing under `plugins/`). Touching several plugins? One commit each, then merge the PR with "rebase and merge", not squash.
 - Every `plugin.json` sets `author`, `homepage`, `repository`, `license` (MIT), `keywords`. Every README has an `/plugin install <name> --marketplace aqaurius6666/ai-plugins` line.
+- README media (gifs, demo sources) live on the `assets` branch, linked as `https://github.com/aqaurius6666/ai-plugins/blob/assets/<plugin>/<file>?raw=true`. Keep binaries off `main`: `/plugin install` copies the whole plugin folder.
 - Repo-level skills (e.g. `/maintain-verification-skill`) live in `.claude/skills/`; per-plugin verify skills in `plugins/<name>/.claude/skills/`.
 - Enable the local hook once per clone: `git config core.hooksPath .githooks`
 
