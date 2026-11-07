@@ -2,7 +2,7 @@
 
 A Claude Code mod. When a Bash command is about to ask for permission, it shows what the command would destroy, before you answer.
 
-![blast-radius demo: the side pane opens with an rm permission prompt and closes once it is declined, then opens again for a git clean dry-run and closes once approved](docs/demo.gif)
+![blast-radius demo: the side pane opens with an rm permission prompt and closes once it is declined, then opens again for a git clean dry-run and closes once approved](https://github.com/aqaurius6666/ai-plugins/blob/assets/blast-radius/demo.gif?raw=true)
 
 - **Built in:** every `rm` is measured: files, size, and how much git can't bring back.
 - **Your rules:** a regex per command and a read-only dry-run to run when it matches (`git clean -fdx` → `git clean -n -fdx`).
