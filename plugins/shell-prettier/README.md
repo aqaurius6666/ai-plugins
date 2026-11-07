@@ -1,4 +1,4 @@
-# claude-shell-prettier
+# shell-prettier
 
 A pane that shows the Bash command waiting for your approval, one command per line.
 
@@ -16,6 +16,12 @@ Splitting (`hooks/split.ts`):
 - Does not split inside `'...'`, `"..."`, backticks, `( )` / `$( )`, or after `\` (so `find -exec ... \;` stays whole).
 - A part longer than 80 chars is wrapped: the command first, then one flag (with its value) or argument per line. `-exec ... \;` stays on one line. A flag takes the next token as its value when that token is not a flag, so `grep -r pattern dir` shows `-r pattern` together.
 - Not understood: heredocs, comments.
+
+## Install
+
+```
+/plugin install shell-prettier --marketplace aqaurius6666/ai-plugins
+```
 
 Check:
 
