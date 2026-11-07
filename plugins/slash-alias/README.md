@@ -10,10 +10,16 @@ The original command's argument hints and completions continue from there. Press
 
 Tested on Claude Code **2.1.295**.
 
-## Load
+## Install
+
+```
+/plugin install slash-alias --marketplace aqaurius6666/ai-plugins
+```
+
+Or load from a checkout:
 
 ```sh
-claude --plugin-dir /absolute/path/to/slash-alias
+claude --plugin-dir /absolute/path/to/ai-plugins/plugins/slash-alias
 ```
 
 ## Configure
