@@ -29,11 +29,6 @@
       "name": "shell-prettier",
       "source": "./plugins/shell-prettier",
       "description": "Pane showing the Bash command waiting for approval, one command per line."
-    },
-    {
-      "name": "who-approved",
-      "source": "./plugins/who-approved",
-      "description": "Logs who approved each tool call (a hook, a settings rule, the auto-mode classifier, or a person) to a local JSONL file. Log only: never changes the decision."
     }
   ]
 }

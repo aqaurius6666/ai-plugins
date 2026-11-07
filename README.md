@@ -18,7 +18,6 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 | [footprint](plugins/footprint) | Live map of aws/kubectl commands and MCP calls: what was touched, read vs write |
 | [shell-prettier](plugins/shell-prettier) | Pane showing the pending Bash command, one command per line |
 | [slash-alias](plugins/slash-alias) | Expand short slash aliases with Tab |
-| [who-approved](plugins/who-approved) | Log who approved each tool call to a JSONL file |
 
 ## Development
 
@@ -44,7 +43,7 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 ## TODO
 
 - [ ] `packages/shared`: bash parsing (`blast-radius/hooks/parse.ts`, `footprint/hooks/parse.ts`, `shell-prettier/hooks/split.ts`)
-- [ ] Shared `config.ts` (env-badge, slash-alias, who-approved each have one)
+- [ ] Shared `config.ts` (env-badge, slash-alias each have one)
 - [ ] Shared `types/index.d.ts` (blast-radius, footprint, shell-prettier)
 
 ## License
