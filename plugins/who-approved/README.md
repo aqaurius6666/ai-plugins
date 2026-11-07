@@ -34,17 +34,13 @@ Claude Code shows none of these allows in the UI. One file now answers *"why did
 Needs function hooks (`CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1` where not on by default).
 
 ```bash
-claude plugin marketplace add aqaurius6666/claude-who-approved
-```
-
-```bash
-claude plugin install who-approved@who-approved
+claude plugin install who-approved --marketplace aqaurius6666/ai-plugins
 ```
 
 Or for one session from a checkout:
 
 ```bash
-claude --plugin-dir /path/to/claude-who-approved
+claude --plugin-dir /path/to/ai-plugins/plugins/who-approved
 ```
 
 ## Who can approve
