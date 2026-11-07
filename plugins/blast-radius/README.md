@@ -24,8 +24,7 @@ Without `CLAUDE_CODE_NO_FLICKER=1`, a multiplexer gets the main-screen layout, w
 **2. Install.**
 
 ```bash
-claude plugin marketplace add aqaurius6666/claude-blast-radius
-claude plugin install blast-radius@blast-radius
+claude plugin install blast-radius --marketplace aqaurius6666/ai-plugins
 ```
 
 **3. Start Claude Code** (or run `/reload-plugins` in a session already open), and check it loaded:
@@ -190,7 +189,7 @@ sequenceDiagram
 Run from a checkout for one session:
 
 ```bash
-CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude --plugin-dir /path/to/claude-blast-radius
+CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude --plugin-dir /path/to/ai-plugins/plugins/blast-radius
 ```
 
 Checks:
