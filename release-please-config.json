@@ -27,10 +27,6 @@
     "plugins/slash-alias": {
       "component": "slash-alias",
       "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
-    },
-    "plugins/who-approved": {
-      "component": "who-approved",
-      "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
     }
   }
 }
