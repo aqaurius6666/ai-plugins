@@ -24,7 +24,9 @@ export const register: Register = on => {
     const command = (e.input as { command?: unknown }).command
     if (verdict.decision === 'ask' && e.tool_use_id && typeof command === 'string') {
       const id = e.tool_use_id
-      await update($, pending, list => [...list.filter(p => p.id !== id), { id, command }])
+      const raw = (e.input as { description?: unknown }).description
+      const description = typeof raw === 'string' && raw.trim() ? raw.trim() : undefined
+      await update($, pending, list => [...list.filter(p => p.id !== id), { id, command, description }])
       void $.ui.open({ id: PANE, title: 'Pending command' })
     }
 
@@ -56,6 +58,7 @@ export const register: Register = on => {
 
               return (
                 <Box flexDirection="column">
+                  {p.description && <Text>{p.description}</Text>}
                   {summary(parts).map(spans => (
                     <Text mono>
                       {spans.map(sp => (
