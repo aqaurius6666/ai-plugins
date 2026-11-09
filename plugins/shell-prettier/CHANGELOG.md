@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/aqaurius6666/ai-plugins/compare/shell-prettier--v0.4.1...shell-prettier--v0.5.0) (2026-11-09)
+
+
+### Features
+
+* **shell-prettier:** show Bash description above summary in pending pane ([3ecfd18](https://github.com/aqaurius6666/ai-plugins/commit/3ecfd18e6be961a548a7f88857dbdab3d31eafb2))
+* **shell-prettier:** show Bash description in pending pane ([11d2102](https://github.com/aqaurius6666/ai-plugins/commit/11d2102a3a44236d32200d317f49dde5584f5493))
+
 ## [0.4.1](https://github.com/aqaurius6666/ai-plugins/compare/shell-prettier--v0.4.0...shell-prettier--v0.4.1) (2026-11-06)
 
 
