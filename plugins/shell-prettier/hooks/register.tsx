@@ -66,7 +66,10 @@ export const register: Register = on => {
                       ))}
                     </Text>
                   ))}
-                  <Text dimColor>{'─'.repeat(cols)}</Text>
+                  {/* mono: a proportional `─` is wider than a cell. truncate: never wrap if the app is narrower than bodyColumns. */}
+                  <Text mono dimColor wrap="truncate">
+                    {'─'.repeat(cols)}
+                  </Text>
                   {parts.flatMap(part =>
                     wrap(part.text, cols - 3).map((line, i) => (
                       <Text mono>
