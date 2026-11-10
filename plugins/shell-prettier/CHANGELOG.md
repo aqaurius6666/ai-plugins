@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/aqaurius6666/ai-plugins/compare/shell-prettier--v0.5.0...shell-prettier--v0.5.1) (2026-11-10)
+
+
+### Bug Fixes
+
+* **shell-prettier:** keep pane divider on one line in app surfaces ([02260fe](https://github.com/aqaurius6666/ai-plugins/commit/02260fe9bd31d28de9cf42f98d8287c99b89d040))
+* **shell-prettier:** keep pane divider on one line in app surfaces ([ea87ccb](https://github.com/aqaurius6666/ai-plugins/commit/ea87ccbae0d06f534d118db74eca6eec32e17293))
+
 ## [0.5.0](https://github.com/aqaurius6666/ai-plugins/compare/shell-prettier--v0.4.1...shell-prettier--v0.5.0) (2026-11-09)
 
 
