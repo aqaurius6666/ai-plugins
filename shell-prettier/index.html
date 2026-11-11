@@ -1,0 +1,618 @@
+<title>shell-prettier Demo Reel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* Single dark look on purpose: the subject is a terminal. */
+:root {
+  color-scheme: dark;
+  --ground: #0c0f14;
+  --surface: #141820;
+  --surface-2: #1b2029;
+  --line: #262c37;
+  --ink: #dde1e8;
+  --ink-2: #a3abb8;
+  --dim: #677080;
+  --accent: #d9825b;
+  /* Claude Code dark theme names the pane uses */
+  --suggestion: #b1b9f9;
+  --permission: #b1b9f9;
+  --error: #ff6b80;
+  --warning: #ffc107;
+  --success: #4eba65;
+  --merged: #af87ff;
+  --sans: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+html, body { background: var(--ground); color: var(--ink); }
+body { font-family: var(--sans); font-size: 15px; line-height: 1.55; padding-inline: 16px; padding-block: 28px 64px; }
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 28px; }
+
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 24px; }
+header h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.01em; margin: 0; text-wrap: balance; }
+header h1 code { font-family: var(--mono); font-weight: 700; color: var(--accent); }
+header p { margin: 0; color: var(--ink-2); max-width: 60ch; }
+
+/* ---------- stage ---------- */
+.player { display: grid; gap: 12px; }
+.frame { position: relative; width: 100%; aspect-ratio: 16 / 9; max-width: 100%; border-radius: 10px; overflow: hidden; background: #07090c; border: 1px solid var(--line); }
+.stage { position: absolute; top: 0; left: 0; width: 1280px; height: 720px; transform-origin: 0 0; background: radial-gradient(120% 90% at 20% 0%, #161b25 0%, #0a0c10 70%); font-family: var(--mono); }
+
+.term { position: absolute; top: 24px; left: 48px; width: 1184px; height: 588px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 30px 80px -20px rgba(0,0,0,.6); display: flex; flex-direction: column; transition: width .5s ease; }
+.term.narrow { width: 724px; }
+.tbar { height: 34px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 14px; border-bottom: 1px solid var(--line); font-size: 13px; color: var(--dim); }
+.tbar i { width: 11px; height: 11px; border-radius: 50%; background: #2b313c; display: block; }
+.tbar span { margin-left: 10px; }
+.log { flex: 1; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 14px 22px 6px; font-size: 16px; line-height: 1.6; white-space: pre-wrap; }
+.log > div { min-height: 1.6em; flex: none; }
+.log .cmdrow { padding-left: 2ch; text-indent: -2ch; word-break: break-all; }
+.inbox { flex: none; margin: 6px 16px 14px; border: 1px solid #3a4150; border-radius: 6px; padding: 7px 12px; font-size: 16px; white-space: pre; color: var(--ink); }
+.inbox .caret { display: inline-block; width: 9px; height: 1.15em; background: var(--ink); vertical-align: -3px; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+.hint { font-size: 12.5px; color: var(--dim); padding: 0 18px 10px; margin-top: -8px; }
+
+/* the permission prompt replaces the input box while a call waits */
+.perm { flex: none; margin: 6px 16px 14px; border: 1px solid var(--permission); border-width: 1px 0 0; padding: 10px 6px 2px; font-size: 15px; line-height: 1.55; color: var(--ink); }
+.perm h5 { margin: 0 0 6px; font: 700 15px/1.4 var(--mono); color: var(--permission); }
+.perm .blob { padding-left: 2ch; white-space: pre-wrap; word-break: break-all; color: var(--ink); }
+.perm .desc { padding-left: 2ch; color: var(--dim); margin-bottom: 8px; }
+.perm .q { margin: 0 0 2px; }
+.perm .opt { white-space: pre; color: var(--ink-2); }
+.perm .opt.sel { color: var(--permission); }
+.term.asking .inbox, .term.asking .hint { display: none; }
+
+.u { color: var(--ink-2); }
+.dot { color: var(--success); }
+.dot.run { color: var(--dim); animation: blink .7s steps(1) infinite; }
+.dot.no { color: var(--error); }
+.dot.say { color: var(--ink); }
+.tool { color: var(--ink); font-weight: 700; }
+.o { color: var(--dim); }
+
+/* ---------- the plugin's pane ---------- */
+.side { position: absolute; top: 24px; left: 800px; width: 432px; height: 588px; opacity: 0; transform: translateX(24px); transition: opacity .45s, transform .45s; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; }
+.side.on { opacity: 1; transform: none; }
+.side .ph { height: 34px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 14px; border-bottom: 1px solid var(--line); font: 600 13px/1 var(--sans); color: var(--ink-2); }
+.side .ph b { font: 400 14px/1 var(--mono); color: var(--dim); }
+.pane { padding: 14px 16px; font-size: 14px; line-height: 1.6; white-space: pre; color: var(--ink); }
+.pane .d { white-space: normal; margin-bottom: 2px; }
+.pane .sum { white-space: pre-wrap; }
+.pane .pl { width: fit-content; }
+.k-sep { color: var(--dim); }
+.k-cmd { color: var(--suggestion); font-weight: 700; }
+.k-danger { color: var(--error); font-weight: 700; }
+.k-flag { color: var(--warning); }
+.k-str { color: var(--success); }
+.k-redir { color: var(--merged); font-weight: 700; }
+.k-pipe { color: var(--permission); }
+.ring { border-radius: 3px; box-shadow: 0 0 0 2px currentColor, 0 0 18px 2px color-mix(in srgb, currentColor 45%, transparent); }
+.lineglow { background: rgba(217,130,91,.16); border-radius: 3px; box-shadow: 0 0 0 2px rgba(217,130,91,.55); }
+
+.cap { position: absolute; left: 48px; right: 48px; bottom: 22px; min-height: 64px; display: flex; align-items: flex-end; }
+.cap p { margin: 0; font: 500 23px/1.35 var(--sans); color: #f3f5f8; text-wrap: balance; max-width: 1100px; transition: opacity .3s; }
+.cap p em { font-style: normal; color: var(--accent); }
+.cap p code { font-family: var(--mono); font-size: .88em; color: var(--ink); background: rgba(255,255,255,.06); padding: 1px 6px; border-radius: 4px; }
+
+.callout { position: absolute; font: 600 16px/1.3 var(--sans); color: #0c0f14; background: var(--accent); padding: 6px 12px; border-radius: 6px; white-space: nowrap; opacity: 0; transform: translateY(6px); transition: opacity .3s, transform .3s; pointer-events: none; }
+.callout.on { opacity: 1; transform: none; }
+.callout::before { content: ""; position: absolute; top: 50%; margin-top: -7px; border: 7px solid transparent; }
+.callout.r::before { left: -7px; border-left: 0; border-right-color: var(--accent); }
+.callout.l::before { right: -7px; border-right: 0; border-left-color: var(--accent); }
+
+.title { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 22px; background: radial-gradient(90% 80% at 50% 30%, #1a202b 0%, #090b0f 75%); opacity: 0; transition: opacity .6s; pointer-events: none; }
+.title.on { opacity: 1; }
+.title h2 { margin: 0; font: 700 84px/1 var(--mono); letter-spacing: -0.03em; color: var(--ink); }
+.title h2 b { color: var(--accent); }
+.title p { margin: 0 auto; font: 500 26px/1.4 var(--sans); color: var(--ink-2); max-width: 820px; text-wrap: balance; }
+.title .demo { font: 17px/1.7 var(--mono); text-align: left; margin: 10px auto 0; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 22px; white-space: pre; color: var(--ink); }
+.title .fine { font: 500 17px/1.4 var(--sans); color: var(--dim); }
+
+/* ---------- controls ---------- */
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.bar button { font: 600 14px/1 var(--sans); color: var(--ink); background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 9px 14px; cursor: pointer; }
+.bar button:hover { border-color: #3a4150; }
+.bar button:focus-visible, .scenes button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.time { font: 13px/1 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.track { flex: 1 1 240px; display: flex; gap: 3px; height: 6px; }
+.track div { position: relative; background: var(--line); border-radius: 3px; overflow: hidden; }
+.track div i { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); }
+
+/* ---------- storyboard ---------- */
+.board h2 { font-size: 20px; margin: 0 0 4px; }
+.board > p { margin: 0 0 16px; color: var(--ink-2); max-width: 70ch; }
+.scenes { list-style: none; margin: 0; padding: 0; display: grid; gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+.scenes li { background: var(--surface); }
+.scenes button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 64px 180px 1fr; gap: 6px 18px; padding: 14px 18px; align-items: baseline; }
+.scenes button:hover { background: var(--surface-2); }
+.scenes li.cur button { background: var(--surface-2); box-shadow: inset 3px 0 0 var(--accent); }
+.scenes .t { font: 13px/1.4 var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
+.scenes .n { font-weight: 600; color: var(--ink); }
+.scenes .d { color: var(--ink-2); }
+.scenes .d code { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+@media (max-width: 640px) {
+  .scenes button { grid-template-columns: 56px 1fr; }
+  .scenes .d { grid-column: 1 / -1; }
+  header h1 { font-size: 23px; }
+}
+
+/* record mode: stage fills the viewport, nothing else */
+body.rec { padding: 0; margin: 0; }
+body.rec header, body.rec .bar, body.rec .board { display: none; }
+body.rec .wrap { max-width: none; }
+body.rec .frame { border: 0; border-radius: 0; }
+/* frames are captured on a fake clock: CSS timing would run on real time */
+body.rec *, body.rec *::before { transition: none !important; animation: none !important; }
+/* GIFs have 256 colors: soft gradients and shadows band into dark blotches */
+body.rec .stage, body.rec .title { background: #0d1016; }
+body.rec .term { box-shadow: none; }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1><code>shell-prettier</code> demo reel</h1>
+    <p>A 25-second loop of the Claude Code plugin for the README. The pane is split and colored by the plugin's own <code>split.ts</code>.</p>
+  </header>
+
+  <section class="player" aria-label="Demo video">
+    <div class="frame" id="frame">
+      <div class="stage" id="stage">
+        <div class="term" id="term">
+          <div class="tbar"><i></i><i></i><i></i><span>claude — ~/app</span></div>
+          <div class="log" id="log"></div>
+          <div class="perm" id="perm" hidden></div>
+          <div class="inbox" id="inbox">&gt; <span id="typed"></span><span class="caret"></span></div>
+          <div class="hint">? for shortcuts</div>
+        </div>
+        <div class="side" id="side"><div class="ph">Pending command <b>×</b></div><div class="pane" id="pane"></div></div>
+        <div class="callout" id="callout"></div>
+        <div class="cap" id="cap"><p id="capText"></p></div>
+        <div class="title" id="title"></div>
+      </div>
+    </div>
+    <div class="bar">
+      <button id="play" type="button">Pause</button>
+      <button id="restart" type="button">Restart</button>
+      <div class="track" id="track"></div>
+      <span class="time" id="time">0:00 / 0:25</span>
+    </div>
+  </section>
+
+  <section class="board">
+    <h2>Storyboard</h2>
+    <p>Five beats in one continuous session. Click a beat to jump to it.</p>
+    <ol class="scenes" id="scenes"></ol>
+  </section>
+</div>
+
+<script>
+// Copied from main's plugins/shell-prettier/hooks/split.ts by `node sync.mjs`. Do not edit by hand.
+/* split.ts:begin */
+const SEPS = ['&&', '||', ';', '|', '\n']
+
+// Display only: never feed the result back to a shell. Not a full parser:
+// heredocs and comments are not understood.
+function split(command        )         {
+  const parts         = []
+  let sep = ''
+  let text = ''
+  let quote                         = null
+  let depth = 0
+
+  const push = (next        ) => {
+    // A newline right after `;`, `&&` or `|` keeps that separator.
+    if (text.trim() === '' && next === '') return
+    if (text.trim() !== '') parts.push({ sep, text: text.trim() })
+    sep = next
+    text = ''
+  }
+
+  for (let i = 0; i < command.length; i++) {
+    const c = command[i]
+
+    if (c === '\\' && quote !== "'") {
+      text += c + (command[i + 1] ?? '')
+      i++
+      continue
+    }
+    if (quote) {
+      if (c === quote) quote = null
+      text += c
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') {
+      quote = c
+      text += c
+      continue
+    }
+    if (c === '(') depth++
+    if (c === ')' && depth > 0) depth--
+
+    const found = depth === 0 && SEPS.find(s => command.startsWith(s, i))
+    if (found) {
+      push(found === '\n' ? '' : found)
+      i += found.length - 1
+      continue
+    }
+    text += c
+  }
+  push('')
+
+  return parts
+}
+
+const WIDTH = 80
+
+// Splits on top-level whitespace, keeping quotes, `\x` and `( )` whole.
+function tokens(text        )           {
+  const out           = []
+  let tok = ''
+  let quote                         = null
+  let depth = 0
+
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (c === '\\' && quote !== "'") {
+      tok += c + (text[i + 1] ?? '')
+      i++
+      continue
+    }
+    if (quote) {
+      if (c === quote) quote = null
+      tok += c
+      continue
+    }
+    if (c === "'" || c === '"' || c === '`') quote = c
+    if (c === '(') depth++
+    if (c === ')' && depth > 0) depth--
+    if (depth === 0 && /\s/.test(c)) {
+      if (tok) out.push(tok)
+      tok = ''
+      continue
+    }
+    tok += c
+  }
+  if (tok) out.push(tok)
+
+  return out
+}
+
+const isFlag = (t        ) => t.startsWith('-') && t !== '-'
+const EXEC = ['-exec', '-execdir', '-ok', '-okdir']
+
+// One part's text as display lines: whole if it fits in `width`, else the
+// command first, then one flag (with its value) or argument per line.
+// Guesses: a flag takes the next token as value when that token is not a flag.
+function wrap(text        , width = WIDTH)           {
+  if (text.length <= width) return [text]
+  const t = tokens(text)
+  let i = 0
+  while (i < t.length && !isFlag(t[i])) i++
+  const lines = [t.slice(0, i).join(' ')]
+
+  while (i < t.length) {
+    const tok = t[i++]
+    let line = [tok]
+    if (EXEC.includes(tok)) {
+      while (i < t.length) {
+        const next = t[i++]
+        line.push(next)
+        if (next === '\;' || next === ';' || next === '+') break
+      }
+    } else if (isFlag(tok) && tok !== '--' && !tok.includes('=') && i < t.length && !isFlag(t[i])) {
+      line.push(t[i++])
+    }
+    lines.push(line.join(' '))
+  }
+
+  return lines.filter(l => l !== '')
+}
+
+                                                                              
+                                               
+
+const DANGER = ['rm', 'rmdir', 'sudo', 'dd', 'mkfs', 'shred', 'kill', 'killall', 'truncate', 'env', 'printenv', 'chmod', 'mv']
+// A shell or interpreter fed by a pipe runs whatever came in: `curl … | sh`.
+const SHELLS = ['sh', 'bash', 'zsh', 'dash', 'ksh', 'fish', 'python', 'python3', 'node', 'perl']
+const isShell = (t        ) => SHELLS.includes(t.slice(t.lastIndexOf('/') + 1))
+// A command name, a path to one trimmed to its file name (`/bin/rm` is `rm`).
+const isDangerCmd = (t        ) => DANGER.includes(t.slice(t.lastIndexOf('/') + 1))
+// Shell startup files, secrets and credentials: reading or writing them is risky.
+const SENSITIVE =
+  /(^|[\/=:'"])(\.(zshrc|zshenv|zprofile|zlogin|bashrc|bash_profile|bash_login|profile|env(\.[\w.-]+)?|envrc|netrc|npmrc|pypirc|git-credentials|ssh|aws|gnupg|kube|docker)|id_(rsa|ecdsa|ed25519)[\w.]*)([\/'"]|$)/
+const isSensitive = (t        ) => SENSITIVE.test(t)
+const DANGER_FLAGS = [...EXEC, '-delete']
+const REDIR = /^(\d*>>?|&>>?|\d*<)/
+
+// One display line as colored spans. `first` is true for the line that holds the
+// command name (the first line of a part); `piped` when that part reads a pipe.
+// Display only; spacing is normalised.
+function colorize(line        , first         , piped = false)         {
+  const out         = []
+  let cmdDone = !first
+  let redirTarget = false
+
+  for (const tok of tokens(line)) {
+    let kind      
+    if (redirTarget) {
+      kind = isSensitive(tok) ? 'danger' : 'redir'
+      redirTarget = false
+    } else if (REDIR.test(tok)) {
+      kind = isSensitive(tok) ? 'danger' : 'redir'
+      redirTarget = REDIR.exec(tok) [0] === tok
+    } else if (!cmdDone && !/^\w+=/.test(tok)) {
+      kind = isDangerCmd(tok) || isSensitive(tok) || (piped && isShell(tok)) ? 'danger' : 'cmd'
+      cmdDone = true
+    } else if (isFlag(tok)) {
+      kind = DANGER_FLAGS.includes(tok) ? 'danger' : 'flag'
+    } else if (isSensitive(tok)) {
+      kind = 'danger'
+    } else if (/^['"`]/.test(tok)) {
+      kind = 'str'
+    } else {
+      kind = 'arg'
+    }
+    out.push({ text: tok, kind })
+  }
+
+  return out
+}
+
+const short = (t        ) => (t.length > 24 ? t.slice(0, 23) + '…' : t)
+// A path is trimmed to its last part: that says what it is.
+const tail = (t        ) => t.replace(/\/+$/, '').slice(t.replace(/\/+$/, '').lastIndexOf('/') + 1) || t
+
+// One line for the whole command: each part's command name (plus its first argument, a path trimmed
+// to its last part, plus a redirect target), joined by
+// its separator. Display only.
+function summary(parts        )           {
+  const lines           = [[]]
+  parts.forEach((p, n) => {
+    // `;` and newline start a new line; `|`, `&&`, `||` continue the current one.
+    if (n && (p.sep === ';' || p.sep === '')) lines.push([])
+    const out = lines[lines.length - 1]
+    if (n && out.length) out.push({ text: p.sep === '|' ? ' | ' : ` ${p.sep} `, kind: 'sep' })
+    const t = tokens(p.text)
+    let i = 0
+    // Leading assignments show as their name: `F=/home` is `F=`.
+    const vars         = []
+    for (; i < t.length && /^\w+=/.test(t[i]); i++) {
+      const v = t[i].slice(0, t[i].indexOf('=') + 1)
+      vars.push({ text: (vars.length ? ' ' : '') + v, kind: isSensitive(t[i]) ? 'danger' : 'arg' })
+    }
+    out.push(...vars)
+    if (i >= t.length) return
+    if (vars.length) out.push({ text: ' ', kind: 'sep' })
+    let name = t[i++]
+    // A path to a script: keep the file name (the tail), not the long directory.
+    if (name.includes('/') && !name.endsWith('/')) name = tail(name)
+    let danger = isDangerCmd(name) || (p.sep === '|' && isShell(name))
+    // The command plus its first argument (not a flag or redirect).
+    let arg                    
+    for (const a of t.slice(i)) {
+      if (REDIR.test(a)) break
+      if (!isFlag(a)) {
+        arg = a
+        if (isSensitive(a)) danger = true
+        break
+      }
+    }
+    if (arg) arg = arg.includes('/') && !/^['"`]/.test(arg) ? tail(arg) : short(arg)
+    out.push({ text: short(name) + (arg ? ' ' + arg : ''), kind: danger ? 'danger' : 'cmd' })
+    for (; i < t.length; i++) {
+      const m = REDIR.exec(t[i])
+      if (!m) continue
+      const target = m[0] === t[i] ? t[i + 1] : t[i].slice(m[0].length)
+      if (target) out.push({ text: ` ${m[0]} ${short(target)}`, kind: isSensitive(target) ? 'danger' : 'redir' })
+    }
+  })
+
+  return lines
+}
+/* split.ts:end */
+</script>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const stage = $('stage'), frame = $('frame'), log = $('log'), typed = $('typed');
+  const REC = location.hash === '#record';
+  if (REC) document.body.classList.add('rec');
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches && !REC;
+  // Pane body width in cells, as the plugin gets it from bodyColumns.
+  const COLS = 47;
+
+  // ---------- scale the 1280x720 stage into its frame ----------
+  const fit = () => { stage.style.transform = `scale(${frame.clientWidth / 1280})`; };
+  new ResizeObserver(fit).observe(frame); fit();
+
+  // ---------- timeline engine ----------
+  const S = { gen: 0, paused: false, scene: 0, t: 0, ff: false };
+  class Cancel extends Error {}
+  // ff: fast-forward through earlier beats when jumping to a later one.
+  const sleep = (ms) => S.ff ? Promise.resolve() : new Promise((res, rej) => {
+    const g = S.gen; let left = ms; let last = performance.now();
+    const tick = () => {
+      if (g !== S.gen) return rej(new Cancel());
+      const now = performance.now(), dt = now - last; last = now;
+      if (!S.paused) { left -= dt; S.t += dt; }
+      if (left <= 0) return res();
+      setTimeout(tick, Math.min(40, Math.max(left, 1)));
+    };
+    setTimeout(tick, Math.min(40, ms));
+  });
+  const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+  // ---------- stage primitives ----------
+  const cap = async (html) => { const p = $('capText'); p.style.opacity = 0; await sleep(120); p.innerHTML = html; p.style.opacity = 1; };
+  const add = (html, cls = '') => { const d = document.createElement('div'); if (cls) d.className = cls; d.innerHTML = html; log.appendChild(d); while (log.children.length > 40) log.firstChild.remove(); return d; };
+  const clear = () => { log.innerHTML = ''; typed.textContent = ''; };
+  async function type(text, cps = 38) {
+    typed.textContent = '';
+    if (reduce) { typed.textContent = text; await sleep(400); return; }
+    for (const ch of text) { typed.textContent += ch; await sleep(1000 / cps * (ch === ' ' ? 1.4 : 1)); }
+    await sleep(350);
+  }
+  async function ask(text, cps) { await type(text, cps); typed.textContent = ''; if (log.children.length) add(''); add(`<span class="u">&gt; ${esc(text)}</span>`); add(''); await sleep(300); }
+  const say = (text) => add(`<span class="dot say">⏺</span> ${esc(text)}`);
+  const reply = (lines) => [].concat(lines).map((o, i) => add(`<span class="o">  ${i ? '   ' : '⎿ '} ${esc(o)}</span>`));
+  const bashRow = (cmd) => add(`<span class="dot run">⏺</span> <span class="tool">Bash</span>(${esc(cmd)})`, 'cmdrow');
+
+  // The desktop permission prompt: the whole command as one wrapped line.
+  const OPTS = ['Yes', "Yes, and don't ask again for this command", 'No, and tell Claude what to do differently (esc)'];
+  function perm(p, sel = 0) {
+    const el = $('perm');
+    el.innerHTML = `<h5>Bash command</h5><div class="blob">${esc(p.command)}</div><div class="desc">${esc(p.description)}</div>
+      <div class="q">Do you want to proceed?</div>` +
+      OPTS.map((o, i) => `<div class="opt${i === sel ? ' sel' : ''}">${i === sel ? '❯' : ' '} ${i + 1}. ${esc(o)}</div>`).join('');
+    el.hidden = false; $('term').classList.add('asking');
+  }
+  const unperm = () => { $('perm').hidden = true; $('term').classList.remove('asking'); };
+
+  // The pane, drawn like hooks/register.tsx draws it.
+  const sp = (kind, text) => `<span class="k-${kind}">${esc(text)}</span>`;
+  function paneHTML(p) {
+    const parts = split(p.command);
+    let h = p.description ? `<div class="d">${esc(p.description)}</div>` : '';
+    for (const spans of summary(parts)) h += `<div class="sum">${spans.map((s) => sp(s.kind, s.text)).join('')}</div>`;
+    h += `<div class="k-sep">${'─'.repeat(COLS)}</div>`;
+    for (const part of parts) {
+      wrap(part.text, COLS - 3).forEach((line, i) => {
+        const piped = part.sep === '|';
+        const sep = `<span class="${piped ? 'k-pipe' : 'k-sep'}">${esc((i === 0 ? part.sep : '').padEnd(3))}</span>`;
+        const body = colorize(line, i === 0, piped).map((s, j) => sp(s.kind, (j ? ' ' : '') + s.text)).join('');
+        h += `<div class="pl">${sep}${i === 0 ? '' : '  '}${body}</div>`;
+      });
+    }
+    return h;
+  }
+  const side = (p) => { $('pane').innerHTML = paneHTML(p); $('side').classList.add('on'); $('term').classList.add('narrow'); };
+  const unside = () => { $('side').classList.remove('on'); $('term').classList.remove('narrow'); };
+  // A span in the pane's split lines, found by its text.
+  const tok = (text, nth = 0) => [...$('pane').querySelectorAll('.pl span')].filter((s) => s.textContent.trim() === text)[nth];
+  const lineOf = (text) => [...$('pane').querySelectorAll('.pl')].find((l) => l.textContent.includes(text));
+
+  function callout(el, text, dir = 'r') {
+    const c = $('callout'); if (!el) { c.classList.remove('on'); return; }
+    const sr = stage.getBoundingClientRect(), er = el.getBoundingClientRect(), k = sr.width / 1280;
+    c.textContent = text; c.className = `callout ${dir}`;
+    const top = (er.top - sr.top) / k + (er.height / k) / 2 - 16;
+    c.style.top = top + 'px';
+    if (dir === 'r') { c.style.left = ((er.right - sr.left) / k + 18) + 'px'; c.style.right = 'auto'; }
+    else { c.style.right = (1280 - (er.left - sr.left) / k + 18) + 'px'; c.style.left = 'auto'; }
+    c.classList.add('on');
+  }
+  const ring = (el, on = true) => el && el.classList.toggle('ring', on);
+  const glow = (el, on = true) => el && el.classList.toggle('lineglow', on);
+  const title = (html) => { $('title').innerHTML = html; $('title').classList.add('on'); };
+  const untitle = () => $('title').classList.remove('on');
+  function reset() { clear(); unperm(); unside(); callout(null); untitle(); $('capText').innerHTML = ''; }
+
+  // ---------- the two commands ----------
+  const A = {
+    command: 'cd ~/app && git pull --rebase origin main && rm -rf dist node_modules/.cache && npm ci --no-audit --prefer-offline && npm run build 2>&1 | tee build.log; curl -fsSL https://bun.sh/install | bash',
+    description: 'Pull, clean, rebuild and install bun',
+  };
+  const B = {
+    command: "find . -name '*.log' -mtime +7 -not -path './node_modules/*' -exec rm -f {} \\; && aws s3 cp ./build.log s3://ci-logs/app/ --profile prod --sse aws:kms",
+    description: 'Prune old logs and upload the build log',
+  };
+  let rowA, rowB;
+
+  // ---------- scenes ----------
+  const SCENES = [
+    { name: 'One wrapped line', dur: 6.6, desc: 'A long chained command waits for approval. The prompt shows it as one wrapped line.', cap: 'A long chained command. The prompt shows it as one wrapped line.',
+      run: async () => {
+        await ask('pull latest, rebuild clean, then install bun', 70);
+        say("I'll pull, clear the caches, rebuild and install bun.");
+        add('');
+        rowA = bashRow(A.command);
+        await sleep(300);
+        perm(A);
+        await sleep(3200);
+      } },
+    { name: 'The pane', dur: 7.4, keep: true, desc: 'The pane opens: a one-line summary, then one command per line. <code>rm</code> and <code>| bash</code> are red.', cap: '<em>shell-prettier</em> opens a pane: one command per line, risky parts in red.',
+      run: async () => {
+        side(A);
+        await sleep(1700);
+        const rm = tok('rm'); ring(rm); callout(rm, 'deletes files'); await sleep(1700); ring(rm, false); callout(null);
+        const sh = tok('bash'); ring(sh); callout(sh, 'piped into a shell'); await sleep(1900); ring(sh, false); callout(null);
+        await sleep(500);
+      } },
+    { name: 'Approve, pane closes', dur: 3.2, keep: true, desc: 'Approve and the command leaves the pane. With nothing left, the pane closes.', cap: 'Approve or decline, and the pane closes.',
+      run: async () => {
+        await sleep(500);
+        unperm(); unside();
+        rowA.querySelector('.dot').className = 'dot';
+        reply(['Already up to date.', 'added 412 packages in 6s', 'bun was installed successfully']);
+        await sleep(2200);
+      } },
+    { name: 'Long parts wrap', dur: 7.6, keep: true, desc: 'A part over the pane width wraps one flag per line. <code>-exec … \\;</code> stays whole. Declined this time.', cap: 'Long parts wrap one flag per line. <code>-exec … \\;</code> stays whole.',
+      run: async () => {
+        add('');
+        say('Now pruning old logs and uploading the build log.');
+        add('');
+        rowB = bashRow(B.command);
+        await sleep(300);
+        perm(B); side(B);
+        await sleep(1400);
+        const ex = lineOf('-exec'); glow(ex); callout(ex, 'kept on one line'); await sleep(2000); glow(ex, false); callout(null);
+        await sleep(600);
+        perm(B, 1); await sleep(350); perm(B, 2); await sleep(900);
+        unperm(); unside();
+        rowB.querySelector('.dot').className = 'dot no';
+        reply('Declined');
+        await sleep(1300);
+      } },
+    { name: 'Install', dur: 3.3, desc: 'Install lines. Display only: the command that runs is never changed.', cap: '',
+      run: async () => {
+        title(`<h2>shell<b>-</b>prettier</h2>
+          <div class="demo">/plugin marketplace add aqaurius6666/ai-plugins
+/plugin install shell-prettier@aqaurius6666</div>
+          <p class="fine">Display only. The command that runs is never changed.</p>`);
+        await sleep(3200);
+      } },
+  ];
+  const TOTAL = SCENES.reduce((a, s) => a + s.dur, 0);
+  const starts = SCENES.map((_, i) => SCENES.slice(0, i).reduce((a, s) => a + s.dur, 0));
+  const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+  const strip = (h) => h.replace(/<[^>]+>/g, '');
+
+  // ---------- storyboard + track ----------
+  $('scenes').innerHTML = SCENES.map((s, i) => `<li><button type="button" data-i="${i}"><span class="t">${fmt(starts[i])}</span><span class="n">${s.name}</span><span class="d">${s.desc}<br><span style="color:var(--dim)">Caption:</span> ${esc(strip(s.cap))}</span></button></li>`).join('');
+  $('track').innerHTML = SCENES.map((s) => `<div style="flex:${s.dur}"><i></i></div>`).join('');
+  $('scenes').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) play(+b.dataset.i); });
+
+  function paint() {
+    const bars = $('track').children, secs = S.t / 1000;
+    for (let i = 0; i < SCENES.length; i++) {
+      const f = i < S.scene ? 1 : i > S.scene ? 0 : Math.min(1, secs / SCENES[i].dur);
+      bars[i].firstChild.style.width = (f * 100) + '%';
+    }
+    [...$('scenes').children].forEach((li, i) => li.classList.toggle('cur', i === S.scene));
+    $('time').textContent = `${fmt(Math.min(TOTAL, starts[S.scene] + Math.min(secs, SCENES[S.scene].dur)))} / ${fmt(TOTAL)}`;
+    requestAnimationFrame(paint);
+  }
+
+  // Jumping into a later beat replays the earlier ones instantly, so the log and pane are right.
+  async function play(from = 0) {
+    const g = ++S.gen; S.paused = false; S.ff = false; $('play').textContent = 'Pause';
+    reset();
+    const start = SCENES[from].keep ? SCENES.findLastIndex((s, i) => i <= from && !s.keep) : from;
+    for (let i = start; i < SCENES.length; i++) {
+      S.scene = i; S.t = 0;
+      if (i > start && SCENES[i].keep) { callout(null); untitle(); } else if (i > start) reset();
+      if (i >= from && SCENES[i].cap) cap(SCENES[i].cap).catch(() => {});
+      S.ff = i < from;
+      try { await SCENES[i].run(); S.ff = false; await sleep(300); }
+      catch (e) { S.ff = false; if (e instanceof Cancel) return; throw e; }
+      if (g !== S.gen) return;
+    }
+    document.documentElement.dataset.done = '1';
+    if (!REC) { await new Promise((r) => setTimeout(r, 2500)); if (g === S.gen) play(0); }
+  }
+
+  $('play').addEventListener('click', () => { S.paused = !S.paused; $('play').textContent = S.paused ? 'Play' : 'Pause'; });
+  $('restart').addEventListener('click', () => play(0));
+  requestAnimationFrame(paint);
+  document.fonts.ready.then(() => play(0));
+})();
+</script>
