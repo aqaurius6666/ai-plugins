@@ -2,6 +2,8 @@
 
 A pane that shows the Bash command waiting for your approval, one command per line.
 
+![shell-prettier demo: a long chained command waits for approval, the side pane shows it one command per line with rm and the piped bash in red, then a long find splits one flag per line](https://github.com/aqaurius6666/ai-plugins/blob/assets/shell-prettier/demo.gif?raw=true)
+
 Why: the desktop permission prompt shows a long `;`-joined command as one wrapped line.
 
 How it works:
@@ -29,3 +31,5 @@ Check:
 claude plugin test .
 claude plugin validate .
 ```
+
+The demo GIF and its source live on the [`assets`](https://github.com/aqaurius6666/ai-plugins/tree/assets/shell-prettier) branch. Run `node sync.mjs` there after changing `hooks/split.ts`, then `npm i --no-save playwright gifenc pngjs && node record.mjs` (JetBrains Mono and Instrument Sans must be installed locally).
