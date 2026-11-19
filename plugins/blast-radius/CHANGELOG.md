@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.5.1](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.5.0...blast-radius--v0.5.1) (2026-11-19)
+
+
+### Bug Fixes
+
+* **blast-radius:** keep pane and seen state in $.state so it survives hot reload ([c112060](https://github.com/aqaurius6666/ai-plugins/commit/c1120606eaae261885bfac4bd44904bf611fb8d3))
+* **blast-radius:** keep pane/seen state across hot reload ([c019ca8](https://github.com/aqaurius6666/ai-plugins/commit/c019ca8e8d1f47028d49a814057885790fb8d821))
+* **blast-radius:** point tsconfig and gitignore at .claude-plugin/types ([2cc9c11](https://github.com/aqaurius6666/ai-plugins/commit/2cc9c11895f3d42a456b1e9eb9403ee9fdac0f5b))
+
 ## [0.5.0](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.4.1...blast-radius--v0.5.0) (2026-11-19)
 
 
