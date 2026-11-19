@@ -136,7 +136,8 @@ async function analyze($: EngineInterface, id: string, command: string) {
 
 async function doctor($: EngineInterface): Promise<string> {
   const sources = await Promise.all(SOURCES.map(source => $.settings.read({ source }).catch(() => undefined)))
-  const { rules, errors } = rulesOf(optionsOf(sources))
+  const options = optionsOf(sources)
+  const { rules, errors, unknownKeys } = rulesOf(options)
   const last = await read($, report)
   const open = (await $.ui.panes().catch(() => [])).some(p => p.id === PANE)
   const lines = [
@@ -144,12 +145,19 @@ async function doctor($: EngineInterface): Promise<string> {
     `rules: ${rules.length ? '' : 'none'}`,
     ...rules.map(r => `  ${r.id}: match=/${r.match.source}/ preview=${r.preview}`),
     ...errors.map(x => `  ⚠ ${x}`),
+    `unknown keys: ${unknownKeys.length ? unknownKeys.join(', ') : 'none'}`,
+    `options merged with settings: ${JSON.stringify(options)}`,
   ]
   SOURCES.forEach((source, i) => {
     const s = sources[i] as { error?: string; pluginConfigs?: Record<string, { options?: unknown }> } | undefined
     if (s?.error) lines.push(`settings[${source}]: unreadable (${s.error})`)
-    for (const key of Object.keys(s?.pluginConfigs ?? {}))
-      if (key === 'blast-radius' || key.startsWith('blast-radius@')) lines.push(`settings[${source}].pluginConfigs["${key}"] present`)
+    for (const [key, v] of Object.entries(s?.pluginConfigs ?? {})) {
+      if (key !== 'blast-radius' && !key.startsWith('blast-radius@')) continue
+      const opts = (v?.options ?? {}) as Record<string, unknown>
+      const nested = Object.keys(opts).filter(k => typeof opts[k] === 'object' && opts[k] !== null && !Array.isArray(opts[k]))
+      lines.push(`settings[${source}].pluginConfigs["${key}"].options: ${JSON.stringify(opts)}`)
+      if (nested.length) lines.push(`  ! nested object value(s) ${nested.join(', ')}: ignored, use dotted keys`)
+    }
   })
   lines.push(`prompts previewed this session: ${(await read($, seen)).length}`)
   lines.push(`last report: ${last ? `${last.id} $ ${last.command}` : 'none'}`)
@@ -170,12 +178,10 @@ export const register: Register = on => {
     const arg = e.args.trim().toLowerCase()
     if (arg === 'doctor') return { text: await doctor($) }
     if (arg === 'reload') {
-      await update($, seen, () => [])
-      await update($, pane, () => ({ opened: null, answered: [] }))
-      await update($, report, () => null)
-      await $.ui.close({ id: PANE }).catch(() => {})
-      const { rules, errors } = await loadRules($)
-      return { text: `blast-radius: state cleared, pane closed, settings re-read (${rules.length} rule${rules.length === 1 ? '' : 's'}${errors.length ? `, ${errors.length} error${errors.length === 1 ? '' : 's'}: see /blast-radius doctor` : ''})` }
+      // config only: pane, seen and report state are left alone
+      const { rules, errors, unknownKeys } = await loadRules($)
+      const problems = errors.length + unknownKeys.length
+      return { text: `blast-radius: settings re-read (${rules.length} rule${rules.length === 1 ? '' : 's'}${problems ? `, ${problems} problem${problems === 1 ? '' : 's'}: see /blast-radius doctor` : ''})` }
     }
     // asked for: stays open after the prompt it was opened for
     await update($, pane, cur => ({ ...cur, opened: null }))

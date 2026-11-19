@@ -11,7 +11,7 @@ import { expandHome, type Run } from './label'
 const HELP = [
   '/env-badge doctor       effective config, unknown keys, settings vs received options, caches',
   '/env-badge test <cmd>   parse <cmd> and run its default/label probes now',
-  '/env-badge reload       clear caches and pinned rows, redraw',
+  '/env-badge reload       re-read settings, clear caches (pinned rows kept), redraw',
 ].join('\n')
 
 function runner($: EngineInterface): Run {
@@ -167,10 +167,16 @@ export const register: Register = (on, declared) => {
     const args = e.args.trim()
     const sub = args.split(/\s+/)[0] ?? ''
     if (sub === 'reload') {
+      const prev = await loaded?.catch(() => undefined)
       loaded = undefined
-      await current($, declared)
+      const next = await current($, declared)
+      // pins are not config: old rows keep the target they ran against
+      if (prev) next.resolver.inheritPins(prev.resolver)
       $.ui.invalidate('ui.render')
-      return { text: 'env-badge: settings re-read, caches and pinned rows cleared' }
+      const n = next.cfg.unknownKeys.length
+      return {
+        text: `env-badge: settings re-read, caches cleared, pinned rows kept (${next.cfg.rules.length} rule${next.cfg.rules.length === 1 ? '' : 's'}${n ? `, ${n} unknown key${n === 1 ? '' : 's'}: see /env-badge doctor` : ''})`,
+      }
     }
     const l = await current($, declared)
     if (sub === 'doctor') return { text: doctor(l, declared, await $.session.surfaces().catch(() => [])) }

@@ -6,7 +6,7 @@
 
 - `test`: explains which rule matched and the badge, or `no rule matches`.
 - `doctor`: effective config, unknown keys, caches, `Bash rows seen` per surface (`desktop=N (badged M)`).
-- `reload`: re-read settings, clear caches, redraw.
+- `reload`: re-read settings, clear caches, redraw. Pinned rows are kept.
 
 ## How to get to it (user POV)
 
@@ -22,5 +22,5 @@ End state in `plugin-test.log`: `/env-badge test explains a command` and `/env-b
 
 ## Gotchas
 
-- No test drives `/env-badge reload`. Its effect (settings re-read) is only covered indirectly by `config.test.ts`.
+- `reload` is covered by `register.test.tsx` (settings re-read, caches cleared, pins kept).
 - A name clash with another plugin's skill or command (as seen for `/blast-radius` with pstack) would only show in a live session.

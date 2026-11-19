@@ -143,6 +143,39 @@ test('/env-badge doctor counts Bash rows per surface', async ($, on) => {
   expect(text).toMatch(/desktop=\d+ \(badged \d+\)/)
 })
 
+test('/env-badge reload re-reads settings, clears caches, keeps pinned rows', async ($, on) => {
+  let ctx = 'poc-stg-eks'
+  const settings: Record<string, Record<string, unknown>> = {}
+  world(
+    on,
+    (argv) => {
+      const is = argv.join(' ') === 'kubectl config current-context'
+      return { exitCode: is ? 0 : 1, stdout: is ? `${ctx}\n` : '' }
+    },
+    settings,
+  )
+  const first = await $.ui.mount({ ...row('kubectl get pods'), surface: 'terminal' })
+  expect((await first.find({ type: 'Text', text: /k8s:/ }))?.text).toBe('k8s: poc-stg-eks (default)')
+  await first.unmount()
+
+  ctx = 'poc-prod-eks'
+  settings.user = { pluginConfigs: { 'env-badge': { options: { 'prod.color': 'magenta', 'prod.colour': 'typo' } } } }
+  const { text } = await $.command.run(slash('reload'))
+  expect(text).toContain('pinned rows kept')
+  expect(text).toContain('1 unknown key')
+
+  // same row id: still the target it was first drawn with
+  const old = await $.ui.mount({ ...row('kubectl get pods'), surface: 'terminal' })
+  expect((await old.find({ type: 'Text', text: /k8s:/ }))?.text).toBe('k8s: poc-stg-eks (default)')
+  await old.unmount()
+  // new row: fresh probe, new settings applied
+  const fresh = await $.ui.mount({ ...row('kubectl get pods -A'), surface: 'terminal' })
+  const badge = await fresh.find({ type: 'Text', text: /k8s:/ })
+  expect(badge?.text).toBe('⚠ k8s: poc-prod-eks (default)')
+  expect(badge?.props).toMatchObject({ color: 'magenta' })
+  await fresh.unmount()
+})
+
 function group(commands: string[], isExpanded = false) {
   return {
     plugin: 'env-badge',

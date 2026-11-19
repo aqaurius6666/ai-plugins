@@ -36,11 +36,15 @@ export function optionsOf(sources: readonly unknown[]): Options {
   return out
 }
 
-export function rulesOf(options: Options): { rules: Rule[]; errors: string[] } {
+export function rulesOf(options: Options): { rules: Rule[]; errors: string[]; unknownKeys: string[] } {
   const ids = options.rules
   const rules: Rule[] = []
   const errors: string[] = []
-  for (const id of Array.isArray(ids) ? ids.map(String) : []) {
+  const ruleIds = Array.isArray(ids) ? ids.map(String) : []
+  // keys nothing reads (typos); shown by /blast-radius doctor
+  const known = new Set(['rules', ...ruleIds.flatMap(id => [`${id}.match`, `${id}.preview`])])
+  const unknownKeys = Object.keys(options).filter(k => !known.has(k))
+  for (const id of ruleIds) {
     const match = options[`${id}.match`]
     const preview = options[`${id}.preview`]
     if (typeof match !== 'string' || typeof preview !== 'string') {
@@ -53,7 +57,7 @@ export function rulesOf(options: Options): { rules: Rule[]; errors: string[] } {
       errors.push(`${id}: bad regex: ${String(err)}`)
     }
   }
-  return { rules, errors }
+  return { rules, errors, unknownKeys }
 }
 
 export function plan(rule: Rule, seg: Segment): Plan | undefined {
