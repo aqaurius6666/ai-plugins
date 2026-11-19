@@ -1,5 +1,5 @@
 {
-  "plugins/blast-radius": "0.5.0",
+  "plugins/blast-radius": "0.5.1",
   "plugins/env-badge": "0.2.2",
   "plugins/footprint": "0.2.0",
   "plugins/shell-prettier": "0.5.1",
