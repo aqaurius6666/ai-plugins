@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.0](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.4.1...blast-radius--v0.5.0) (2026-11-19)
+
+
+### Features
+
+* **blast-radius:** add /blast-radius doctor and reload ([804be57](https://github.com/aqaurius6666/ai-plugins/commit/804be57bee125092591ad274e167d68bdf4aa349))
+* **blast-radius:** add /blast-radius doctor and reload ([7e62470](https://github.com/aqaurius6666/ai-plugins/commit/7e62470743a32d065ba01a79d87ca166226af3a5))
+
 ## [0.4.1](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.4.0...blast-radius--v0.4.1) (2026-11-06)
 
 
