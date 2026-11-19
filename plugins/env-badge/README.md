@@ -128,7 +128,7 @@ Full example:
 |---|---|
 | `/env-badge test <cmd>` | Preview the badge for a command, e.g. `/env-badge test kubectl get pods`. |
 | `/env-badge doctor` | See the effective config and caches. It also lists option keys nothing reads, which is how typos show up. |
-| `/env-badge reload` | Apply settings edits, clear caches, and redraw. |
+| `/env-badge reload` | Re-read settings, clear caches, and redraw. Pinned rows keep their target. |
 
 ## Troubleshooting
 

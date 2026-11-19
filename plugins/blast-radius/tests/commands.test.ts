@@ -18,10 +18,20 @@ test('/blast-radius doctor lists rules and state', async ($, on) => {
   expect(text).toContain('last report: none')
 })
 
-test('/blast-radius reload clears state and re-reads rules', async ($, on) => {
+test('/blast-radius doctor shows unknown keys and merged options', async ($, on) => {
+  on('settings.read', () => ({
+    value: { pluginConfigs: { 'blast-radius': { options: { rules: ['k'], 'k.match': '^x', 'k.preview': 'ls', 'k.prevew': 'typo' } } } },
+  }))
+  on('ui.panes', () => ({ value: [] }))
+  const { text } = await $.command.run(slash('doctor'))
+  expect(text).toContain('unknown keys: k.prevew')
+  expect(text).toContain('options merged with settings:')
+})
+
+test('/blast-radius reload only re-reads rules', async ($, on) => {
   stubs($, on)
   const { text } = await $.command.run(slash('reload'))
-  expect(text).toContain('settings re-read (1 rule)')
+  expect(text).toBe('blast-radius: settings re-read (1 rule)')
 })
 
 test('unknown argument lists the subcommands', async ($) => {

@@ -93,6 +93,11 @@ export class Resolver {
     this.pins.clear()
   }
 
+  // A config reload builds a new Resolver: rows keep the target they were drawn with.
+  inheritPins(prev: Resolver): void {
+    for (const [k, v] of prev.pins) this.pin(k, v)
+  }
+
   pinCount(): number {
     return this.pins.size
   }
