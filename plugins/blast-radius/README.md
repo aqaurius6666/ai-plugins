@@ -86,6 +86,7 @@ Worst news first:
 - Closes by itself once that prompt is answered (after the command runs, or when you say no).
 - `/blast-radius` opens it and shows the last previewed command. Opened this way, it stays until you close it.
 - `/blast-radius off` closes it and stops it opening by itself (kept across sessions). The line under the dialog stays. `/blast-radius on` undoes it.
+- `/blast-radius doctor` prints auto-open state, loaded rules and config errors, settings sources, and the last report. `/blast-radius reload` clears state, closes the pane and re-reads settings.
 
 ## Add your own dry-runs
 
