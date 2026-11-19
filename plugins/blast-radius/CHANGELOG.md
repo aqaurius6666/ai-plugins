@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.6.0](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.5.1...blast-radius--v0.6.0) (2026-11-19)
+
+
+### Features
+
+* **blast-radius:** align doctor and reload with env-badge ([369ca44](https://github.com/aqaurius6666/ai-plugins/commit/369ca44e43cf7bd94b3d757074766fd221c2c84f))
+* **env-badge,blast-radius:** align doctor and reload behavior ([b3dd00c](https://github.com/aqaurius6666/ai-plugins/commit/b3dd00cbd99734f6e09ae307d61472961b50902f))
+
 ## [0.5.1](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.5.0...blast-radius--v0.5.1) (2026-11-19)
 
 
