@@ -23,8 +23,16 @@ export type Report = {
   errors: string[]
 }
 
+// the pane opened unasked for prompt `opened`; `answered` are prompts already settled
+export type PaneState = { opened: string | null; answered: string[] }
+
 declare module 'claude-code' {
   interface PluginState {
-    'blast-radius': { report: Report | null }
+    'blast-radius': {
+      report: Report | null
+      // tool_use_ids already previewed
+      seen: string[]
+      pane: PaneState
+    }
   }
 }
