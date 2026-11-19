@@ -130,19 +130,52 @@ async function analyze($: EngineInterface, id: string, command: string) {
   notice($, id, withHint(await rmDone, dryRuns))
 }
 
+async function doctor($: EngineInterface, seen: ReadonlySet<string>): Promise<string> {
+  const sources = await Promise.all(SOURCES.map(source => $.settings.read({ source }).catch(() => undefined)))
+  const { rules, errors } = rulesOf(optionsOf(sources))
+  const last = await read($, report)
+  const open = (await $.ui.panes().catch(() => [])).some(p => p.id === PANE)
+  const lines = [
+    `auto-open: ${await autoOpen($)}   pane open: ${open}`,
+    `rules: ${rules.length ? '' : 'none'}`,
+    ...rules.map(r => `  ${r.id}: match=/${r.match.source}/ preview=${r.preview}`),
+    ...errors.map(x => `  ⚠ ${x}`),
+  ]
+  SOURCES.forEach((source, i) => {
+    const s = sources[i] as { error?: string; pluginConfigs?: Record<string, { options?: unknown }> } | undefined
+    if (s?.error) lines.push(`settings[${source}]: unreadable (${s.error})`)
+    for (const key of Object.keys(s?.pluginConfigs ?? {}))
+      if (key === 'blast-radius' || key.startsWith('blast-radius@')) lines.push(`settings[${source}].pluginConfigs["${key}"] present`)
+  })
+  lines.push(`prompts previewed since load: ${seen.size}`)
+  lines.push(`last report: ${last ? `${last.id} $ ${last.command}` : 'none'}`)
+  return lines.join('\n')
+}
+
 export const register: Register = on => {
   const seen = new Set<string>()
 
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'blast-radius',
-      description: 'Show the Blast radius pane (last previewed command); `off` / `on`: stop / resume opening it by itself',
+      description: 'Show the Blast radius pane (last previewed command); `off` / `on`: stop / resume opening it by itself; `doctor`, `reload`',
+      argumentHint: 'on | off | doctor | reload',
     })
     return next(e)
   })
 
   on('command.run', { command: 'blast-radius' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
+    if (arg === 'doctor') return { text: await doctor($, seen) }
+    if (arg === 'reload') {
+      seen.clear()
+      pane.opened = undefined
+      pane.answered.clear()
+      await update($, report, () => null)
+      await $.ui.close({ id: PANE }).catch(() => {})
+      const { rules, errors } = await loadRules($)
+      return { text: `blast-radius: state cleared, pane closed, settings re-read (${rules.length} rule${rules.length === 1 ? '' : 's'}${errors.length ? `, ${errors.length} error${errors.length === 1 ? '' : 's'}: see /blast-radius doctor` : ''})` }
+    }
     // asked for: stays open after the prompt it was opened for
     pane.opened = undefined
     if (arg === 'off') {
@@ -151,7 +184,7 @@ export const register: Register = on => {
       return { text: 'Blast radius pane closed; it no longer opens by itself. `/blast-radius on` to undo.' }
     }
     if (arg === 'on') await $.store.set(AUTO_OPEN, true)
-    else if (arg) return { text: `Unknown argument "${arg}": /blast-radius [on|off]` }
+    else if (arg) return { text: `Unknown argument "${arg}": /blast-radius [on|off|doctor|reload]` }
     await $.ui.open({ id: PANE, title: 'Blast radius' })
     return { text: arg === 'on' ? 'Blast radius pane opened; it opens by itself again.' : 'Blast radius pane opened.' }
   })
