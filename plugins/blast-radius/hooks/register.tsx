@@ -7,7 +7,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import type { PreviewRun, Report } from '../types'
+import type { PaneState, PreviewRun, Report } from '../types'
 import { format, size } from './format'
 import { parse, segments } from './parse'
 import { absolute, probe, type Host } from './probe'
@@ -17,6 +17,10 @@ const PANE = 'blast-radius'
 // `/blast-radius off` stores false: the pane then opens only when asked for
 const AUTO_OPEN = 'autoOpen'
 const report = atom({ plugin: 'blast-radius', key: 'report' } as const, null)
+// $.state outlives a hot reload of this module; plain module variables do not
+const seen = atom({ plugin: 'blast-radius', key: 'seen' } as const, [] as string[])
+const pane = atom({ plugin: 'blast-radius', key: 'pane' } as const, { opened: null, answered: [] } as PaneState)
+const KEEP = 50
 
 const PREVIEW_MS = 10_000
 const MAX_LINES = 200
@@ -49,14 +53,14 @@ async function autoOpen($: EngineInterface) {
 }
 
 // the pane opened unasked for a prompt: closed once that prompt is answered.
-// Module state: a reload starts over, at worst leaving one pane open.
-const pane = { opened: undefined as string | undefined, answered: new Set<string>() }
-
+// Kept in $.state: a hot reload keeps it, so the pane still closes afterwards.
 async function closeFor($: EngineInterface, id: string) {
-  pane.answered.add(id)
-  if (pane.opened !== id) return
-  pane.opened = undefined
-  await $.ui.close({ id: PANE }).catch(() => {})
+  let mine = false
+  await update($, pane, cur => {
+    mine = cur.opened === id
+    return { opened: mine ? null : cur.opened, answered: [...cur.answered.filter(a => a !== id), id].slice(-KEEP) }
+  })
+  if (mine) await $.ui.close({ id: PANE }).catch(() => {})
 }
 
 // opens the pane for prompt `id`, claimed for closing only when it was not open already
@@ -68,9 +72,9 @@ async function openFor($: EngineInterface, id: string) {
     () => false,
   )
   if (!wasOpen) {
-    pane.opened = id
+    await update($, pane, cur => ({ ...cur, opened: id }))
     // answered while the pane was opening: close it straight away
-    if (pane.answered.has(id)) await closeFor($, id)
+    if ((await read($, pane)).answered.includes(id)) await closeFor($, id)
   }
   return placed
 }
@@ -130,7 +134,7 @@ async function analyze($: EngineInterface, id: string, command: string) {
   notice($, id, withHint(await rmDone, dryRuns))
 }
 
-async function doctor($: EngineInterface, seen: ReadonlySet<string>): Promise<string> {
+async function doctor($: EngineInterface): Promise<string> {
   const sources = await Promise.all(SOURCES.map(source => $.settings.read({ source }).catch(() => undefined)))
   const { rules, errors } = rulesOf(optionsOf(sources))
   const last = await read($, report)
@@ -147,14 +151,12 @@ async function doctor($: EngineInterface, seen: ReadonlySet<string>): Promise<st
     for (const key of Object.keys(s?.pluginConfigs ?? {}))
       if (key === 'blast-radius' || key.startsWith('blast-radius@')) lines.push(`settings[${source}].pluginConfigs["${key}"] present`)
   })
-  lines.push(`prompts previewed since load: ${seen.size}`)
+  lines.push(`prompts previewed this session: ${(await read($, seen)).length}`)
   lines.push(`last report: ${last ? `${last.id} $ ${last.command}` : 'none'}`)
   return lines.join('\n')
 }
 
 export const register: Register = on => {
-  const seen = new Set<string>()
-
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'blast-radius',
@@ -166,18 +168,17 @@ export const register: Register = on => {
 
   on('command.run', { command: 'blast-radius' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
-    if (arg === 'doctor') return { text: await doctor($, seen) }
+    if (arg === 'doctor') return { text: await doctor($) }
     if (arg === 'reload') {
-      seen.clear()
-      pane.opened = undefined
-      pane.answered.clear()
+      await update($, seen, () => [])
+      await update($, pane, () => ({ opened: null, answered: [] }))
       await update($, report, () => null)
       await $.ui.close({ id: PANE }).catch(() => {})
       const { rules, errors } = await loadRules($)
       return { text: `blast-radius: state cleared, pane closed, settings re-read (${rules.length} rule${rules.length === 1 ? '' : 's'}${errors.length ? `, ${errors.length} error${errors.length === 1 ? '' : 's'}: see /blast-radius doctor` : ''})` }
     }
     // asked for: stays open after the prompt it was opened for
-    pane.opened = undefined
+    await update($, pane, cur => ({ ...cur, opened: null }))
     if (arg === 'off') {
       await $.store.set(AUTO_OPEN, false)
       await $.ui.close({ id: PANE }).catch(() => {})
@@ -202,8 +203,13 @@ export const register: Register = on => {
     const verdict = await next(e)
     const id = e.tool_use_id
     const command = (e.input as { command?: unknown }).command
-    if (verdict.decision !== 'ask' || !id || seen.has(id) || typeof command !== 'string') return verdict
-    seen.add(id)
+    if (verdict.decision !== 'ask' || !id || typeof command !== 'string') return verdict
+    let isNew = false
+    await update($, seen, cur => {
+      isNew = !cur.includes(id)
+      return isNew ? [...cur, id].slice(-KEEP) : cur
+    })
+    if (!isNew) return verdict
     // not awaited: the dialog opens now, the line and pane fill in as the probes finish
     analyze($, id, command).catch(err => notice($, id, `💥 could not preview (${String(err).slice(0, 60)})`))
     return verdict
