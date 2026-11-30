@@ -16,9 +16,15 @@ const REPORT = {
   errors: [],
 }
 
-for (const [name, pendingId, shown] of [['the command the pane shows', 't1', true], ['another command', 't2', false]] as const) {
+for (const [name, pendingId, sections, shown] of [
+  ['the command the pane shows', 't1', [], true],
+  ['another command', 't2', [], false],
+  ['a hub listing this plugin', 't1', ['blast-radius'], true],
+  ['a hub not listing this plugin', 't1', ['shell-prettier'], false],
+] as const) {
   test(`section ${shown ? 'drawn' : 'left out'} for ${name}`, async ($, on) => {
     on('state.get', (_, e) => {
+      if (e.plugin === 'shell-center' && e.key === 'sections') return { value: { value: sections, version: 1 } }
       if (e.plugin === 'shell-center') return { value: { value: [{ id: pendingId, command: 'rm -r build' }], version: 1 } }
       if (e.key === 'report') return { value: { value: REPORT, version: 1 } }
       return { value: { value: undefined, version: 0 } }

@@ -2,13 +2,23 @@ import { expect, test } from 'claude-code/testing'
 
 // With shell-center running, its Shell center pane shows the report:
 // this plugin then opens no pane of its own, and the line points there.
-for (const embeds of [true, false]) {
-  test(`${embeds ? 'no pane of its own' : 'its own pane'} when shell-center ${embeds ? 'shows' : 'does not show'} the report`, async ($, on) => {
+for (const [name, hub, sections] of [
+  ['shell-center shows the report', true, []],
+  ['shell-center does not run', false, []],
+  ['shell-center runs without listing this plugin', true, ['shell-prettier']],
+] as const) {
+  const embeds = hub && sections.length === 0
+  test(`${embeds ? 'no pane of its own' : 'its own pane'} when ${name}`, async ($, on) => {
     const opens: string[] = []
     const notices: (string | undefined)[] = []
     let settled!: () => void
     const twoLines = new Promise<void>(r => (settled = r))
-    on('state.get', (_, e, next) => (e.plugin === 'shell-center' && e.key === 'active' ? { value: { value: embeds, version: 1 } } : next(e)))
+    on('state.get', (_, e, next) => {
+      if (e.plugin !== 'shell-center') return next(e)
+      if (e.key === 'active') return { value: { value: hub, version: 1 } }
+      if (e.key === 'sections') return { value: { value: sections, version: 1 } }
+      return next(e)
+    })
     on('ui.panes', () => ({ value: [] }))
     on('tool.check', () => ({ decision: 'ask' }))
     on('ui.open', (_, e) => {

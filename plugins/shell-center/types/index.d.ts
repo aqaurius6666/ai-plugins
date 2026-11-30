@@ -8,6 +8,8 @@ declare module 'claude-code' {
       active: boolean
       // oldest first; the pane shows the newest
       pending: Pending[]
+      // plugins that draw into this pane; empty: all. A plugin not listed opens its own pane.
+      sections: string[]
     }
   }
 }

@@ -33,6 +33,29 @@ test('no pane when the call does not ask', async ($, on) => {
   expect(events).toEqual([])
 })
 
+test('sections are read from settings, the last source wins', async ($, on) => {
+  on('command.register', () => ({ value: { command: 'shell-center' } }))
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  on('settings.read', (_, e) => ({
+    value:
+      e.source === 'user'
+        ? { pluginConfigs: { 'shell-center': { options: { sections: ['blast-radius'] } } } }
+        : e.source === 'project'
+          ? { pluginConfigs: { 'shell-center@aqaurius6666': { options: { sections: ['shell-prettier@aqaurius6666', 'blast-radius'] } } } }
+          : {},
+  }))
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const { text } = await $.command.run({ command: 'shell-center', args: 'doctor', origin: 'person', presentation: 'terminal' } as never)
+  expect(text).toContain('sections: shell-prettier, blast-radius (others open their own pane)')
+})
+
+test('sections that are not a list are reported and ignored', async ($, on) => {
+  on('settings.read', () => ({ value: { pluginConfigs: { 'shell-center': { options: { sections: 'shell-prettier' } } } } }))
+  const { text } = await $.command.run({ command: 'shell-center', args: 'reload', origin: 'person', presentation: 'terminal' } as never)
+  expect(text).toContain('sections: all plugins')
+  expect(text).toContain('not a list of plugin names')
+})
+
 test('session.start marks the hub active', async ($, on) => {
   on('command.register', () => ({ value: { command: 'shell-center' } }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))

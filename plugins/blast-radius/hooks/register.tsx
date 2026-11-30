@@ -25,6 +25,13 @@ const KEEP = 50
 const HUB = { plugin: 'shell-center', key: 'active' } as const
 const HUB_PENDING = { plugin: 'shell-center', key: 'pending' } as const
 const HUB_PANE = 'shell-center'
+const HUB_SECTIONS = { plugin: 'shell-center', key: 'sections' } as const
+
+// `sections` from shell-center's settings: empty means every plugin joins its pane
+async function joinsHub($: EngineInterface) {
+  const list = (await $.state.get(HUB_SECTIONS).catch(() => undefined))?.value
+  return !Array.isArray(list) || list.length === 0 || list.includes('blast-radius')
+}
 
 const PREVIEW_MS = 10_000
 const MAX_LINES = 200
@@ -52,8 +59,9 @@ async function loadRules($: EngineInterface) {
   return rulesOf(optionsOf(sources))
 }
 
+// shell-center runs and lists this plugin among its sections
 async function embedded($: EngineInterface) {
-  return (await $.state.get(HUB).catch(() => undefined))?.value === true
+  return (await $.state.get(HUB).catch(() => undefined))?.value === true && (await joinsHub($))
 }
 
 async function autoOpen($: EngineInterface) {
@@ -288,6 +296,7 @@ export const register: Register = on => {
   // `plugin: '*'` with the hub's requestId: a matcher naming `plugin: 'shell-center'` is not heard by the test kit.
   on('ui.render', { component: 'Pane', plugin: '*', requestId: HUB_PANE }, async ($, e, next) => {
     const frame = await next(e)
+    if (!(await joinsHub($))) return frame
     const { Box, Text } = $.ui.resolve(e)
     const [r, list] = await Promise.all([read($, report), $.state.get(HUB_PENDING).then(x => x.value ?? [], () => [])])
     if (!r || list.at(-1)?.id !== r.id) return frame

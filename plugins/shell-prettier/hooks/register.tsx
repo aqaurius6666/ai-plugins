@@ -21,9 +21,17 @@ const pending = atom({ plugin: 'shell-prettier', key: 'pending' } as const, [])
 const HUB = { plugin: 'shell-center', key: 'active' } as const
 const HUB_PENDING = { plugin: 'shell-center', key: 'pending' } as const
 const HUB_PANE = 'shell-center'
+const HUB_SECTIONS = { plugin: 'shell-center', key: 'sections' } as const
 
+// `sections` from shell-center's settings: empty means every plugin joins its pane
+async function joinsHub($: EngineInterface) {
+  const list = (await $.state.get(HUB_SECTIONS).catch(() => undefined))?.value
+  return !Array.isArray(list) || list.length === 0 || list.includes('shell-prettier')
+}
+
+// shell-center runs and lists this plugin among its sections
 async function inHub($: EngineInterface) {
-  return (await $.state.get(HUB).catch(() => undefined))?.value === true
+  return (await $.state.get(HUB).catch(() => undefined))?.value === true && (await joinsHub($))
 }
 
 type Els = ReturnType<EngineInterface['ui']['resolve']>
@@ -115,6 +123,7 @@ export const register: Register = on => {
   // `plugin: '*'` with the hub's requestId; the section goes after next(e), wherever the hub sits in the chain.
   on('ui.render', { component: 'Pane', plugin: '*', requestId: HUB_PANE }, async ($, e, next) => {
     const rest = await next(e)
+    if (!(await joinsHub($))) return rest
     const { Box, Text } = $.ui.resolve(e)
     const [list, shown] = await Promise.all([read($, pending), $.state.get(HUB_PENDING).then(x => x.value ?? [], () => [])])
     const id = shown.at(-1)?.id
