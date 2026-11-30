@@ -1,6 +1,6 @@
 {
   "name": "shell-prettier",
-  "version": "0.5.1",
+  "version": "0.6.0",
   "description": "Pane showing the Bash command waiting for approval, one command per line",
   "author": {
     "name": "aqaurius6666"
