@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { Pending } from '../types'
 import { colorize, split, summary, wrap, WIDTH } from './split'
@@ -17,6 +17,56 @@ const COLOR: Record<Kind, { color?: string; weight?: 'bold'; dimColor?: boolean 
 }
 
 const pending = atom({ plugin: 'shell-prettier', key: 'pending' } as const, [])
+// shell-center, when it runs, owns the one pane: this plugin then draws a section into it
+const HUB = { plugin: 'shell-center', key: 'active' } as const
+const HUB_PENDING = { plugin: 'shell-center', key: 'pending' } as const
+const HUB_PANE = 'shell-center'
+
+async function inHub($: EngineInterface) {
+  return (await $.state.get(HUB).catch(() => undefined))?.value === true
+}
+
+type Els = ReturnType<EngineInterface['ui']['resolve']>
+
+// one command: its description, the summary line, then one line per part. The two parts are
+// split by a rule in the pane of its own, by a blank line in a shell-center section (whose own rule heads it)
+function commandView({ Box, Text }: Pick<Els, 'Box' | 'Text'>, p: Pending, cols: number, inHubSection: boolean) {
+  const parts = split(p.command)
+
+  return (
+    <Box flexDirection="column">
+      {p.description && <Text>{p.description}</Text>}
+      {summary(parts).map(spans => (
+          <Text mono>
+            {spans.map(sp => (
+              <Text {...COLOR[sp.kind]}>{sp.text}</Text>
+            ))}
+          </Text>
+        ))}
+      {/* mono: a proportional `─` is wider than a cell. truncate: never wrap if the app is narrower than bodyColumns. */}
+      {inHubSection ? (
+        <Text> </Text>
+      ) : (
+        <Text mono dimColor wrap="truncate">
+          {'─'.repeat(cols)}
+        </Text>
+      )}
+      {parts.flatMap(part =>
+        wrap(part.text, cols - 3).map((line, i) => (
+          <Text mono>
+            <Text dimColor={part.sep !== '|'} color={part.sep === '|' ? 'permission' : undefined}>
+              {(i === 0 ? part.sep : '').padEnd(3)}
+            </Text>
+            {i === 0 ? '' : '  '}
+            {colorize(line, i === 0, part.sep === '|').map((s, j) => (
+              <Text {...COLOR[s.kind]}>{(j ? ' ' : '') + s.text}</Text>
+            ))}
+          </Text>
+        )),
+      )}
+    </Box>
+  )
+}
 
 export const register: Register = on => {
   on('tool.check', { tool: 'Bash' }, async ($, e, next) => {
@@ -27,7 +77,8 @@ export const register: Register = on => {
       const raw = (e.input as { description?: unknown }).description
       const description = typeof raw === 'string' && raw.trim() ? raw.trim() : undefined
       await update($, pending, list => [...list.filter(p => p.id !== id), { id, command, description }])
-      void $.ui.open({ id: PANE, title: 'Pending command' })
+      // with shell-center running, its pane shows the command: no second pane
+      if (!(await inHub($))) void $.ui.open({ id: PANE, title: 'Pending command' })
     }
 
     return verdict
@@ -37,7 +88,7 @@ export const register: Register = on => {
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     const ran = await next(e)
     const left = await update($, pending, list => list.filter(p => p.id !== e.tool_use_id))
-    if (left.length === 0) await $.ui.close({ id: PANE })
+    if (left.length === 0) await $.ui.close({ id: PANE }).catch(() => {})
 
     return ran
   }).catch(($, e, next) => next(e))
@@ -53,41 +104,34 @@ export const register: Register = on => {
         {list.length === 0 && <Text dimColor>No command waiting.</Text>}
         {list.map(p => (
           <Box flexDirection="column" marginBottom={1}>
-            {(() => {
-              const parts = split(p.command)
-
-              return (
-                <Box flexDirection="column">
-                  {p.description && <Text>{p.description}</Text>}
-                  {summary(parts).map(spans => (
-                    <Text mono>
-                      {spans.map(sp => (
-                        <Text {...COLOR[sp.kind]}>{sp.text}</Text>
-                      ))}
-                    </Text>
-                  ))}
-                  {/* mono: a proportional `─` is wider than a cell. truncate: never wrap if the app is narrower than bodyColumns. */}
-                  <Text mono dimColor wrap="truncate">
-                    {'─'.repeat(cols)}
-                  </Text>
-                  {parts.flatMap(part =>
-                    wrap(part.text, cols - 3).map((line, i) => (
-                      <Text mono>
-                        <Text dimColor={part.sep !== '|'} color={part.sep === '|' ? 'permission' : undefined}>
-                          {(i === 0 ? part.sep : '').padEnd(3)}
-                        </Text>
-                        {i === 0 ? '' : '  '}
-                        {colorize(line, i === 0, part.sep === '|').map((s, j) => (
-                          <Text {...COLOR[s.kind]}>{(j ? ' ' : '') + s.text}</Text>
-                        ))}
-                      </Text>
-                    )),
-                  )}
-                </Box>
-              )
-            })()}
+            {commandView({ Box, Text }, p, cols, false)}
           </Box>
         ))}
+      </Box>
+    )
+  })
+
+  // shell-center's pane: a section under its frame for the command it shows.
+  // `plugin: '*'` with the hub's requestId; the section goes after next(e), wherever the hub sits in the chain.
+  on('ui.render', { component: 'Pane', plugin: '*', requestId: HUB_PANE }, async ($, e, next) => {
+    const rest = await next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    const [list, shown] = await Promise.all([read($, pending), $.state.get(HUB_PENDING).then(x => x.value ?? [], () => [])])
+    const id = shown.at(-1)?.id
+    const p = list.find(x => x.id === id)
+    if (!p) return rest
+    const cols = e.props.bodyColumns > 0 ? e.props.bodyColumns : WIDTH
+
+    return (
+      <Box flexDirection="column">
+        {rest}
+        <Box flexDirection="column" marginTop={1}>
+          <Text mono dimColor wrap="truncate">
+            {'─'.repeat(cols)}
+          </Text>
+          <Text weight="bold">shell-prettier</Text>
+          {commandView({ Box, Text }, p, cols, true)}
+        </Box>
       </Box>
     )
   })

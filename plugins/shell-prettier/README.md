@@ -11,6 +11,7 @@ How it works:
 - `tool.check` on Bash: when the verdict is `ask`, the command goes into the pane and the pane opens.
 - `tool.call` on Bash: when the call is decided or has run, the command leaves the pane.
 - Display only. The real command is never changed.
+- With [shell-center](../shell-center) installed, the command is drawn as a **shell-prettier** section of its pane (summary, a blank line, one part per line) and this pane does not open: one pane per prompt for every plugin that joins it. Without it, this pane works on its own.
 
 Splitting (`hooks/split.ts`):
 
