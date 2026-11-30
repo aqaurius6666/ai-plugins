@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.6.0](https://github.com/aqaurius6666/ai-plugins/compare/shell-prettier--v0.5.1...shell-prettier--v0.6.0) (2026-11-30)
+
+
+### Features
+
+* **shell-center:** choose which plugins draw into the pane ([234fb49](https://github.com/aqaurius6666/ai-plugins/commit/234fb49200bb77eeabb49ad9fe2ba668a759f688))
+* **shell-center:** one pane for the pending Bash command, sections from other plugins ([2b45cf8](https://github.com/aqaurius6666/ai-plugins/commit/2b45cf83c9a6f299ef296befaa6232b86fac2f5b))
+* **shell-prettier:** draw the command as a shell-center section when the hub runs ([9cc559a](https://github.com/aqaurius6666/ai-plugins/commit/9cc559aff8bbef3c391771352cfef7a0aba3f768))
+* **shell-prettier:** open its own pane when shell-center's sections leave it out ([041d37a](https://github.com/aqaurius6666/ai-plugins/commit/041d37a57a21b48caf32c0c2ec0855f32d63ce3d))
+
 ## [0.5.1](https://github.com/aqaurius6666/ai-plugins/compare/shell-prettier--v0.5.0...shell-prettier--v0.5.1) (2026-11-10)
 
 
