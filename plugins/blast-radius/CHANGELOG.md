@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.7.0](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.6.0...blast-radius--v0.7.0) (2026-11-30)
+
+
+### Features
+
+* **blast-radius:** draw the report as a shell-center section when the hub runs ([5b89781](https://github.com/aqaurius6666/ai-plugins/commit/5b89781ed19300efd0511f5c39b3052559755358))
+* **shell-center:** one pane for the pending Bash command, sections from other plugins ([2b45cf8](https://github.com/aqaurius6666/ai-plugins/commit/2b45cf83c9a6f299ef296befaa6232b86fac2f5b))
+
 ## [0.6.0](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.5.1...blast-radius--v0.6.0) (2026-11-19)
 
 
