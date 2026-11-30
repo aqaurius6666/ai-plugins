@@ -28,6 +28,8 @@ export type PaneState = { opened: string | null; answered: string[] }
 
 declare module 'claude-code' {
   interface PluginState {
+    // shell-center's (read, never written): `active` once it runs, `pending` the commands its pane shows
+    'shell-center': { active: boolean; pending: { id: string; command: string }[] }
     'blast-radius': {
       report: Report | null
       // tool_use_ids already previewed
