@@ -85,7 +85,7 @@ Worst news first:
 - Opens by itself only while it has something to show: when a permission prompt has an `rm` or matches a rule, on a terminal **144+ columns** wide (110 once you have opened it yourself with `/blast-radius`). Narrower, the line ends in `details: /blast-radius`.
 - Closes by itself once that prompt is answered (after the command runs, or when you say no).
 - `/blast-radius` opens it and shows the last previewed command. Opened this way, it stays until you close it.
-- With [shell-center](../shell-center) installed, the report is drawn as a **blast-radius** section of its pane and this pane does not open by itself: one pane per prompt, not two. The line then says `in the Shell center pane`. Turned shell-center off mid-session? Restart, or use `/blast-radius`.
+- With [shell-center](../shell-center) installed, the report is drawn as a **blast-radius** section of its pane and this pane does not open by itself: one pane per prompt, not two. The line then says `in the Shell center pane`. If shell-center's `sections` setting does not list `blast-radius`, this pane works as without the hub. Turned shell-center off mid-session? Restart, or use `/blast-radius`.
 - `/blast-radius off` closes it and stops it opening by itself (kept across sessions). The line under the dialog stays. `/blast-radius on` undoes it.
 - `/blast-radius doctor` prints auto-open state, loaded rules, config errors, unknown keys, merged options per settings source, and the last report. `/blast-radius reload` only re-reads settings and reports rule and problem counts.
 
