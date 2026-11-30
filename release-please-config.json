@@ -20,6 +20,10 @@
       "component": "footprint",
       "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
     },
+    "plugins/shell-center": {
+      "component": "shell-center",
+      "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
+    },
     "plugins/shell-prettier": {
       "component": "shell-prettier",
       "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]

@@ -1,0 +1,78 @@
+# shell-center
+
+One pane for the Bash command waiting for your approval. Other plugins draw their sections into it, so a permission prompt opens one pane, not one per plugin.
+
+It draws nothing itself: the pane is the sections, each a rule, the plugin's name, then its content.
+
+- [shell-prettier](../shell-prettier): the command, summary then one part per line.
+- [blast-radius](../blast-radius): what an `rm` would delete, and your dry-run output.
+
+Each of those plugins also works without shell-center: it then opens a pane of its own, as before.
+
+## Install
+
+```
+/plugin install shell-center --marketplace aqaurius6666/ai-plugins
+```
+
+Function hooks must be on: `export CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1`.
+
+## Use
+
+- The pane opens by itself when a Bash command asks for permission (terminal 144+ columns wide, or 110 once you opened it yourself), and closes once you answer.
+- `/shell-center` opens it by hand.
+- `/shell-center doctor` prints whether the hub is active and the commands waiting.
+
+## Add a section from your plugin
+
+shell-center knows no section plugin. A plugin adds its section in its own code, with no dependency on shell-center:
+
+1. Read `active` to know the hub runs. While it is true, do not open a pane of your own.
+2. Hook the hub's pane, draw what the plugins beneath answered (`await next(e)`), then your section after it: a rule, your plugin's name, your content.
+3. Draw only for the command the pane shows: the last of the hub's `pending`, by `tool_use_id`.
+
+```tsx
+const HUB = { plugin: 'shell-center', key: 'active' } as const
+const HUB_PENDING = { plugin: 'shell-center', key: 'pending' } as const
+
+on('ui.render', { component: 'Pane', plugin: '*', requestId: 'shell-center' }, async ($, e, next) => {
+  const rest = await next(e)
+  const { Box, Text } = $.ui.resolve(e)
+  const shown = (await $.state.get(HUB_PENDING).catch(() => undefined))?.value?.at(-1)
+  const mine = shown && (await myDataFor(shown.id))
+  if (!mine) return rest
+  return (
+    <Box flexDirection="column">
+      {rest}
+      <Box flexDirection="column" marginTop={1}>
+        <Text mono dimColor wrap="truncate">{'─'.repeat(e.props.bodyColumns)}</Text>
+        <Text bold>my-plugin</Text>
+        {/* … */}
+      </Box>
+    </Box>
+  )
+})
+```
+
+Declare the two values you read in your own `types/index.d.ts`:
+
+```ts
+declare module 'claude-code' {
+  interface PluginState {
+    'shell-center': { active: boolean; pending: { id: string; command: string }[] }
+  }
+}
+```
+
+Notes:
+
+- Use `plugin: '*'` with the hub's `requestId`. A matcher naming `plugin: 'shell-center'` is not heard in `claude plugin test`.
+- The hub only passes `next(e)` on, so a section is drawn wherever its plugin sits in the chain. Sections keep the chain's order; it cannot be set.
+- `active` stays true for the rest of the session if shell-center is turned off mid-session: section plugins then open no pane until the next session.
+
+## Develop
+
+```bash
+claude plugin test .
+claude plugin validate .
+```

@@ -77,7 +77,7 @@ Worst news first:
 | `all in git` | everything is committed or staged: `git checkout` brings it back |
 | `outside project` | a target outside the session's working directory |
 | `≥` | a probe hit its 3 s limit; the real number is bigger |
-| `🔍 N dry-runs` | your rules matched; their output is in the pane |
+| `🔍 N dry-runs` | your rules matched; their output is in the pane (shell-center's pane when that plugin is installed) |
 | `details: /blast-radius` | the pane could not be drawn (narrow terminal): run it to see details |
 
 ## The pane
@@ -85,6 +85,7 @@ Worst news first:
 - Opens by itself only while it has something to show: when a permission prompt has an `rm` or matches a rule, on a terminal **144+ columns** wide (110 once you have opened it yourself with `/blast-radius`). Narrower, the line ends in `details: /blast-radius`.
 - Closes by itself once that prompt is answered (after the command runs, or when you say no).
 - `/blast-radius` opens it and shows the last previewed command. Opened this way, it stays until you close it.
+- With [shell-center](../shell-center) installed, the report is drawn as a **blast-radius** section of its pane and this pane does not open by itself: one pane per prompt, not two. The line then says `in the Shell center pane`. Turned shell-center off mid-session? Restart, or use `/blast-radius`.
 - `/blast-radius off` closes it and stops it opening by itself (kept across sessions). The line under the dialog stays. `/blast-radius on` undoes it.
 - `/blast-radius doctor` prints auto-open state, loaded rules, config errors, unknown keys, merged options per settings source, and the last report. `/blast-radius reload` only re-reads settings and reports rule and problem counts.
 
@@ -151,7 +152,7 @@ The mod passes the permission decision through untouched. It never allows, denie
 | No line under the dialog | The command did not ask (allowed by a rule or auto mode): add `Bash(rm *)` to `permissions.ask`, see [step 4](#quick-start). For your own rules, check the regex against the single command, not the whole chain. |
 | Line ends in `details: /blast-radius` | The terminal is under 144 columns: widen it or run `/blast-radius`. |
 | Dialog drawn over the pane | You are in a multiplexer: `export CLAUDE_CODE_NO_FLICKER=1` and restart. |
-| Pane never opens by itself | You ran `/blast-radius off` once: run `/blast-radius on`. |
+| Pane never opens by itself | You ran `/blast-radius off` once: run `/blast-radius on`. Or shell-center is installed: the report is in its pane (`/blast-radius doctor` says `drawn in shell-center: true`). |
 | `⚠ config: …` in the pane | A rule is missing `.match` / `.preview` or its regex does not compile. |
 
 Update or remove:

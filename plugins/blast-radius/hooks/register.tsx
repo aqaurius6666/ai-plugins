@@ -21,6 +21,10 @@ const report = atom({ plugin: 'blast-radius', key: 'report' } as const, null)
 const seen = atom({ plugin: 'blast-radius', key: 'seen' } as const, [] as string[])
 const pane = atom({ plugin: 'blast-radius', key: 'pane' } as const, { opened: null, answered: [] } as PaneState)
 const KEEP = 50
+// set by shell-center once it runs: the report is drawn into its pane, so this pane stays shut
+const HUB = { plugin: 'shell-center', key: 'active' } as const
+const HUB_PENDING = { plugin: 'shell-center', key: 'pending' } as const
+const HUB_PANE = 'shell-center'
 
 const PREVIEW_MS = 10_000
 const MAX_LINES = 200
@@ -46,6 +50,10 @@ function notice($: EngineInterface, id: string, text: string) {
 async function loadRules($: EngineInterface) {
   const sources = await Promise.all(SOURCES.map(source => $.settings.read({ source }).catch(() => undefined)))
   return rulesOf(optionsOf(sources))
+}
+
+async function embedded($: EngineInterface) {
+  return (await $.state.get(HUB).catch(() => undefined))?.value === true
 }
 
 async function autoOpen($: EngineInterface) {
@@ -97,12 +105,14 @@ async function analyze($: EngineInterface, id: string, command: string) {
     errors,
   }
   await update($, report, () => fresh)
-  // opened unasked: a narrow terminal (under 144 columns) keeps it undrawn, so the line says how to see it
-  const placed = (await autoOpen($)) && (await openFor($, id))
+  // drawn into shell-center's pane when that plugin runs: one pane, not two fighting for the same prompt.
+  // Else opened unasked: a narrow terminal (under 144 columns) keeps it undrawn, so the line says how to see it
+  const inPrettier = await embedded($)
+  const placed = inPrettier || ((await autoOpen($)) && (await openFor($, id)))
   const withHint = (...parts: (string | false | null | undefined)[]) =>
     [...parts, !placed && 'details: /blast-radius'].filter(Boolean).join(' · ')
   const dryRuns = previews.length
-    ? `🔍 ${previews.length} dry-run${previews.length === 1 ? '' : 's'}${placed ? ' in the Blast radius pane' : ''}`
+    ? `🔍 ${previews.length} dry-run${previews.length === 1 ? '' : 's'}${inPrettier ? ' in the Shell center pane' : placed ? ' in the Blast radius pane' : ''}`
     : ''
   notice($, id, withHint(removal && '💥 rm: measuring…', dryRuns))
 
@@ -141,7 +151,7 @@ async function doctor($: EngineInterface): Promise<string> {
   const last = await read($, report)
   const open = (await $.ui.panes().catch(() => [])).some(p => p.id === PANE)
   const lines = [
-    `auto-open: ${await autoOpen($)}   pane open: ${open}`,
+    `auto-open: ${await autoOpen($)}   pane open: ${open}   drawn in shell-center: ${await embedded($)}`,
     `rules: ${rules.length ? '' : 'none'}`,
     ...rules.map(r => `  ${r.id}: match=/${r.match.source}/ preview=${r.preview}`),
     ...errors.map(x => `  ⚠ ${x}`),
@@ -162,6 +172,47 @@ async function doctor($: EngineInterface): Promise<string> {
   lines.push(`prompts previewed this session: ${(await read($, seen)).length}`)
   lines.push(`last report: ${last ? `${last.id} $ ${last.command}` : 'none'}`)
   return lines.join('\n')
+}
+
+type TextOf = ReturnType<EngineInterface['ui']['resolve']>['Text']
+
+// the report as rows: the pane of its own and the section in shell-center draw the same
+function reportRows(Text: TextOf, r: Report) {
+  const rows: ReturnType<typeof Text>[] = []
+  rows.push(<Text dimColor>$ {r.command}</Text>)
+  for (const err of r.errors) rows.push(<Text color="yellow">⚠ config: {err}</Text>)
+  if (r.rm) {
+    rows.push(<Text bold>{r.rm.line}</Text>)
+    for (const it of r.rm.items)
+      rows.push(
+        <Text>
+          {'  '}
+          {it.path}
+          {it.kind === 'dir' ? '/' : ''}
+          <Text dimColor>
+            {'  '}
+            {it.files} file{it.files === 1 ? '' : 's'} · {size(it.bytes)}
+          </Text>
+        </Text>,
+      )
+  }
+  for (const p of r.previews) {
+    rows.push(
+      <Text bold>
+        🔍 {p.rule}: {p.argv ? p.argv.join(' ') : p.segment}
+      </Text>,
+    )
+    if (p.skip) rows.push(<Text color="yellow">{'  '}skipped: {p.skip}</Text>)
+    else if (p.state === 'running') rows.push(<Text dimColor>{'  '}running…</Text>)
+    else {
+      if (p.exitCode !== 0) rows.push(<Text color="red">{'  '}exit {p.exitCode}</Text>)
+      if (!p.lines.length) rows.push(<Text dimColor>{'  '}(no output)</Text>)
+      for (const l of p.lines) rows.push(<Text>{'  '}{l}</Text>)
+      if (p.more) rows.push(<Text dimColor>{'  '}… {p.more} more lines</Text>)
+    }
+  }
+
+  return rows
 }
 
 export const register: Register = on => {
@@ -226,42 +277,32 @@ export const register: Register = on => {
     const r = await read($, report)
     if (!r) return <Text dimColor>Nothing yet: opens when a permission prompt has an rm or matches a rule.</Text>
 
-    const rows: ReturnType<typeof Text>[] = []
-    rows.push(<Text dimColor>$ {r.command}</Text>)
-    for (const err of r.errors) rows.push(<Text color="yellow">⚠ config: {err}</Text>)
-    if (r.rm) {
-      rows.push(<Text bold>{r.rm.line}</Text>)
-      for (const it of r.rm.items)
-        rows.push(
-          <Text>
-            {'  '}
-            {it.path}
-            {it.kind === 'dir' ? '/' : ''}
-            <Text dimColor>
-              {'  '}
-              {it.files} file{it.files === 1 ? '' : 's'} · {size(it.bytes)}
-            </Text>
-          </Text>,
-        )
-    }
-    for (const p of r.previews) {
-      rows.push(
-        <Text bold>
-          🔍 {p.rule}: {p.argv ? p.argv.join(' ') : p.segment}
-        </Text>,
-      )
-      if (p.skip) rows.push(<Text color="yellow">{'  '}skipped: {p.skip}</Text>)
-      else if (p.state === 'running') rows.push(<Text dimColor>{'  '}running…</Text>)
-      else {
-        if (p.exitCode !== 0) rows.push(<Text color="red">{'  '}exit {p.exitCode}</Text>)
-        if (!p.lines.length) rows.push(<Text dimColor>{'  '}(no output)</Text>)
-        for (const l of p.lines) rows.push(<Text>{'  '}{l}</Text>)
-        if (p.more) rows.push(<Text dimColor>{'  '}… {p.more} more lines</Text>)
-      }
-    }
+    const rows = reportRows(Text, r)
 
     const room = Math.max(3, (e.viewport?.rows ?? 30) - 2)
     const shown = rows.length > room ? [...rows.slice(0, room - 1), <Text dimColor>… {rows.length - room + 1} more rows</Text>] : rows
     return <Box flexDirection="column">{shown}</Box>
+  })
+
+  // shell-center's pane: draw this report as a section under its frame, for the command it shows.
+  // `plugin: '*'` with the hub's requestId: a matcher naming `plugin: 'shell-center'` is not heard by the test kit.
+  on('ui.render', { component: 'Pane', plugin: '*', requestId: HUB_PANE }, async ($, e, next) => {
+    const frame = await next(e)
+    const { Box, Text } = $.ui.resolve(e)
+    const [r, list] = await Promise.all([read($, report), $.state.get(HUB_PENDING).then(x => x.value ?? [], () => [])])
+    if (!r || list.at(-1)?.id !== r.id) return frame
+    const cols = e.props.bodyColumns > 0 ? e.props.bodyColumns : 40
+    return (
+      <Box flexDirection="column">
+        {frame}
+        <Box flexDirection="column" marginTop={1}>
+          <Text mono dimColor wrap="truncate">
+            {'─'.repeat(cols)}
+          </Text>
+          <Text bold>blast-radius</Text>
+          {reportRows(Text, r).slice(1)}
+        </Box>
+      </Box>
+    )
   })
 }

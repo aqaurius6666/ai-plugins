@@ -29,6 +29,11 @@
       "name": "shell-prettier",
       "source": "./plugins/shell-prettier",
       "description": "Pane showing the Bash command waiting for approval, one command per line."
+    },
+    {
+      "name": "shell-center",
+      "source": "./plugins/shell-center",
+      "description": "One pane for the Bash command waiting for approval: shell-prettier, blast-radius and other plugins draw their sections into it."
     }
   ]
 }
