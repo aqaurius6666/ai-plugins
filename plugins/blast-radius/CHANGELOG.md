@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.7.0...blast-radius--v0.8.0) (2026-11-30)
+
+
+### Features
+
+* **blast-radius:** open its own pane when shell-center's sections leave it out ([99dad5b](https://github.com/aqaurius6666/ai-plugins/commit/99dad5b169ef05bb91a41cc0da7ee9dddd917847))
+* **shell-center:** choose which plugins draw into the pane ([234fb49](https://github.com/aqaurius6666/ai-plugins/commit/234fb49200bb77eeabb49ad9fe2ba668a759f688))
+
 ## [0.7.0](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.6.0...blast-radius--v0.7.0) (2026-11-30)
 
 
