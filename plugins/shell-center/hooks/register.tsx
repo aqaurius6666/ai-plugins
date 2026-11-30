@@ -4,40 +4,88 @@
 //     <Box>{await next(e)}{section}</Box>)
 // once they read `active` true. It knows none of them, and calls next(e) so a section
 // plugin below it in the chain is drawn too.
+//
+// `pluginConfigs.shell-center.options.sections` (plugin names) picks which plugins draw here;
+// published as `sections` state, each section plugin checks its own name. A plugin left out
+// opens its own pane as without the hub. Unset or empty: every plugin joins.
 
 import { atom, read, update } from 'claude-code'
-import type { Register } from 'claude-code'
+import type { EngineInterface, Register } from 'claude-code'
 
 import type { Pending } from '../types'
 
 const PANE = 'shell-center'
 const active = atom({ plugin: 'shell-center', key: 'active' } as const, false)
 const pending = atom({ plugin: 'shell-center', key: 'pending' } as const, [] as Pending[])
+const sections = atom({ plugin: 'shell-center', key: 'sections' } as const, [] as string[])
+const SOURCES = ['user', 'project', 'local', 'flag', 'policy'] as const
+
+// register's `options` only carries keys plugin.json's userConfig declares: read pluginConfigs
+// per settings source, the last source setting `sections` wins
+export function sectionsOf(sources: readonly unknown[]): { sections: string[]; errors: string[] } {
+  let sections: string[] = []
+  const errors: string[] = []
+  for (const s of sources) {
+    const configs = (s as { pluginConfigs?: Record<string, { options?: unknown }> } | undefined)?.pluginConfigs ?? {}
+    for (const [key, v] of Object.entries(configs)) {
+      if (key !== 'shell-center' && !key.startsWith('shell-center@')) continue
+      const raw = (v?.options as Record<string, unknown> | undefined)?.sections
+      if (raw === undefined) continue
+      if (!Array.isArray(raw)) {
+        errors.push(`sections in ${key} is not a list of plugin names: ignored`)
+        continue
+      }
+      // a name may carry its marketplace: "blast-radius@aqaurius6666" joins as "blast-radius"
+      sections = raw.filter((x): x is string => typeof x === 'string' && x.trim() !== '').map(x => x.trim().split('@')[0]!)
+      if (sections.length < raw.length) errors.push(`sections in ${key}: entries that are not names were dropped`)
+    }
+  }
+  return { sections, errors }
+}
+
+async function loadSections($: EngineInterface) {
+  const sources = await Promise.all(SOURCES.map(source => $.settings.read({ source }).catch(() => undefined)))
+  const found = sectionsOf(sources)
+  await update($, sections, () => found.sections)
+  return found
+}
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
+    // sections first: a section plugin reading `active` true then sees the list too
+    await loadSections($).catch(() => {})
     await update($, active, () => true)
     await $.command.register({
       name: 'shell-center',
-      description: 'Show the Shell center pane; `doctor`: state and pending commands',
-      argumentHint: 'doctor',
+      description: 'Show the Shell center pane; `doctor`: state and pending commands; `reload`: re-read sections',
+      argumentHint: 'doctor | reload',
     })
     return next(e)
   })
 
   on('command.run', { command: 'shell-center' }, async ($, e) => {
     const arg = e.args.trim().toLowerCase()
+    if (arg === 'reload') {
+      const { sections: names, errors } = await loadSections($)
+      return { text: [`sections: ${names.length ? names.join(', ') : 'all plugins'}`, ...errors.map(x => `⚠ ${x}`)].join('\n') }
+    }
     if (arg === 'doctor') {
-      const list = await read($, pending)
+      const [list, names, { errors }] = await Promise.all([
+        read($, pending),
+        read($, sections),
+        Promise.all(SOURCES.map(source => $.settings.read({ source }).catch(() => undefined))).then(sectionsOf),
+      ])
       return {
         text: [
           `active: ${await read($, active)} (section plugins draw into this pane while true)`,
+          `sections: ${names.length ? `${names.join(', ')} (others open their own pane)` : 'all plugins'}`,
+          ...errors.map(x => `  ⚠ ${x}`),
           `pending: ${list.length ? '' : 'none'}`,
           ...list.map(p => `  ${p.id} $ ${p.command}`),
         ].join('\n'),
       }
     }
-    if (arg) return { text: `Unknown argument "${arg}": /shell-center [doctor]` }
+    if (arg) return { text: `Unknown argument "${arg}": /shell-center [doctor|reload]` }
     await $.ui.open({ id: PANE, title: 'Shell center' })
     return { text: 'Shell center pane opened.' }
   })

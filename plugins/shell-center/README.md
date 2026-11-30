@@ -21,13 +21,30 @@ Function hooks must be on: `export CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1`.
 
 - The pane opens by itself when a Bash command asks for permission (terminal 144+ columns wide, or 110 once you opened it yourself), and closes once you answer.
 - `/shell-center` opens it by hand.
-- `/shell-center doctor` prints whether the hub is active and the commands waiting.
+- `/shell-center doctor` prints whether the hub is active, the sections setting and the commands waiting.
+- `/shell-center reload` re-reads the sections setting.
+
+## Pick the sections
+
+By default every section plugin draws into the pane. To choose, list plugin names under `pluginConfigs.shell-center.options.sections` in any `settings.json` (user, project or local; the last source that sets it wins):
+
+```json
+{
+  "pluginConfigs": {
+    "shell-center": {
+      "options": { "sections": ["shell-prettier"] }
+    }
+  }
+}
+```
+
+A plugin not in the list opens its own pane, as it does without shell-center. Here blast-radius keeps its Blast radius pane. An unset or empty list means every plugin. A `@marketplace` suffix on a name is ignored. Run `/shell-center reload` after a change.
 
 ## Add a section from your plugin
 
 shell-center knows no section plugin. A plugin adds its section in its own code, with no dependency on shell-center:
 
-1. Read `active` to know the hub runs. While it is true, do not open a pane of your own.
+1. Read `active` to know the hub runs, and `sections` to know you join it: an empty list, or one with your plugin's name. While both hold, do not open a pane of your own. Otherwise, open your own pane and draw no section.
 2. Hook the hub's pane, draw what the plugins beneath answered (`await next(e)`), then your section after it: a rule, your plugin's name, your content.
 3. Draw only for the command the pane shows: the last of the hub's `pending`, by `tool_use_id`.
 
@@ -59,7 +76,7 @@ Declare the two values you read in your own `types/index.d.ts`:
 ```ts
 declare module 'claude-code' {
   interface PluginState {
-    'shell-center': { active: boolean; pending: { id: string; command: string }[] }
+    'shell-center': { active: boolean; pending: { id: string; command: string }[]; sections: string[] }
   }
 }
 ```
