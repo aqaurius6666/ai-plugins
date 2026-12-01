@@ -50,12 +50,18 @@ async function loadSections($: EngineInterface) {
   return found
 }
 
-// A Bash command, or a Code Mode script (the REPL tool, its `code`), is waiting for an answer.
-// A REPL hook must spell the tool's full name to hear the model's call.
-async function asked($: EngineInterface, id: string | undefined, command: unknown, tool: Pending['tool']) {
-  if (!id || typeof command !== 'string') return
+// A Bash command waiting for an answer, or a Code Mode script (the REPL tool, its `code`) running.
+// The engine lets a script run without asking (outside auto mode); the calls it makes ask on
+// their own. So a script is listed from its start, and the pane opens only on an ask: a Bash
+// call the script makes is then shown with the script beneath it.
+async function listed($: EngineInterface, id: string | undefined, command: unknown, tool: Pending['tool']) {
+  if (!id || typeof command !== 'string') return false
   await update($, pending, list => [...list.filter(p => p.id !== id), { id, command, tool }])
-  void $.ui.open({ id: PANE, title: 'Shell center' })
+  return true
+}
+
+async function asked($: EngineInterface, id: string | undefined, command: unknown, tool: Pending['tool']) {
+  if (await listed($, id, command, tool)) void $.ui.open({ id: PANE, title: 'Shell center' })
 }
 
 async function answered($: EngineInterface, id: string | undefined) {
@@ -124,7 +130,9 @@ export const register: Register = on => {
     }
   })
 
+  // A REPL hook must spell the tool's full name to hear the model's call
   on('tool.call', { tool: 'REPL' }, async ($, e, next) => {
+    await listed($, e.tool_use_id, (e as { code?: unknown }).code, 'REPL').catch(() => false)
     try {
       return await next(e)
     } finally {

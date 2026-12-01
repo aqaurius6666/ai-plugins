@@ -20,7 +20,8 @@ Function hooks must be on: `export CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1`.
 
 ## Use
 
-- The pane opens by itself when a Bash command or a Code Mode script (the `REPL` tool) asks for permission (terminal 144+ columns wide, or 110 once you opened it yourself), and closes once the call has run. A script stays in the pane until it ends, so a Bash command it runs is shown with the script still there.
+- The pane opens by itself when a Bash command asks for permission (terminal 144+ columns wide, or 110 once you opened it yourself), and closes once the call has run.
+- A Code Mode script (the `REPL` tool, shown as `Code(…)`) runs without asking outside auto mode; the Bash commands it runs ask on their own. The hub lists the script from its start, so when one of its commands asks, the pane shows that command with the script still there. The pane closes once the script ends.
 - `/shell-center` opens it by hand.
 - `/shell-center doctor` prints whether the hub is active, the sections setting and the commands waiting.
 - `/shell-center reload` re-reads the sections setting.
