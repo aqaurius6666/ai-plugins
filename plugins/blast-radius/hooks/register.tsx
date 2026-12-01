@@ -8,6 +8,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { PaneState, PreviewRun, Report } from '../types'
+import { sgrLines, shownLines } from './ansi'
 import { format, size } from './format'
 import { parse, segments } from './parse'
 import { absolute, probe, type Host } from './probe'
@@ -140,9 +141,9 @@ async function analyze($: EngineInterface, id: string, command: string) {
       if (!p.argv) return
       const dir = absolute(host, '', p.dir || '.') ?? cwd
       const done = await host
-        .run(p.argv, { cwd: dir, timeoutMs: PREVIEW_MS })
+        .run(p.argv, { cwd: dir, timeoutMs: PREVIEW_MS, ...(p.env && { env: p.env }) })
         .then(r => {
-          const all = `${r.stdout}\n${r.exitCode === 0 ? '' : (r.stderr ?? '')}`.split('\n').filter(l => l.trim())
+          const all = shownLines(`${r.stdout}\n${r.exitCode === 0 ? '' : (r.stderr ?? '')}`.split('\n'))
           return { exitCode: r.exitCode, lines: all.slice(0, MAX_LINES), more: Math.max(0, all.length - MAX_LINES) }
         })
         .catch((err: unknown) => ({ exitCode: -1, lines: [String(err)], more: 0 }))
@@ -161,7 +162,7 @@ async function doctor($: EngineInterface): Promise<string> {
   const lines = [
     `auto-open: ${await autoOpen($)}   pane open: ${open}   drawn in shell-center: ${await embedded($)}`,
     `rules: ${rules.length ? '' : 'none'}`,
-    ...rules.map(r => `  ${r.id}: match=/${r.match.source}/ preview=${r.preview}`),
+    ...rules.map(r => `  ${r.id}: match=/${r.match.source}/ preview=${r.preview}${r.color ? ' color' : ''}`),
     ...errors.map(x => `  ⚠ ${x}`),
     `unknown keys: ${unknownKeys.length ? unknownKeys.join(', ') : 'none'}`,
     `options merged with settings: ${JSON.stringify(options)}`,
@@ -187,13 +188,13 @@ type TextOf = ReturnType<EngineInterface['ui']['resolve']>['Text']
 // the report as rows: the pane of its own and the section in shell-center draw the same
 function reportRows(Text: TextOf, r: Report) {
   const rows: ReturnType<typeof Text>[] = []
-  rows.push(<Text dimColor>$ {r.command}</Text>)
+  rows.push(<Text mono dimColor>$ {r.command}</Text>)
   for (const err of r.errors) rows.push(<Text color="yellow">⚠ config: {err}</Text>)
   if (r.rm) {
-    rows.push(<Text bold>{r.rm.line}</Text>)
+    rows.push(<Text weight="bold">{r.rm.line}</Text>)
     for (const it of r.rm.items)
       rows.push(
-        <Text>
+        <Text mono>
           {'  '}
           {it.path}
           {it.kind === 'dir' ? '/' : ''}
@@ -206,7 +207,7 @@ function reportRows(Text: TextOf, r: Report) {
   }
   for (const p of r.previews) {
     rows.push(
-      <Text bold>
+      <Text mono weight="bold">
         🔍 {p.rule}: {p.argv ? p.argv.join(' ') : p.segment}
       </Text>,
     )
@@ -215,7 +216,14 @@ function reportRows(Text: TextOf, r: Report) {
     else {
       if (p.exitCode !== 0) rows.push(<Text color="red">{'  '}exit {p.exitCode}</Text>)
       if (!p.lines.length) rows.push(<Text dimColor>{'  '}(no output)</Text>)
-      for (const l of p.lines) rows.push(<Text>{'  '}{l}</Text>)
+      // SGR colour and style kept as the program printed them; other escapes dropped
+      for (const spans of sgrLines(p.lines))
+        rows.push(
+          <Text mono>
+            {'  '}
+            {spans.map(s => (Object.keys(s.style).length ? <Text {...s.style}>{s.text}</Text> : s.text))}
+          </Text>,
+        )
       if (p.more) rows.push(<Text dimColor>{'  '}… {p.more} more lines</Text>)
     }
   }
@@ -308,7 +316,7 @@ export const register: Register = on => {
           <Text mono dimColor wrap="truncate">
             {'─'.repeat(cols)}
           </Text>
-          <Text bold>blast-radius</Text>
+          <Text weight="bold">blast-radius</Text>
           {reportRows(Text, r).slice(1)}
         </Box>
       </Box>

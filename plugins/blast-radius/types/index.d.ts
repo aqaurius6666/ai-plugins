@@ -8,8 +8,11 @@ export type PreviewRun = {
   state: 'running' | 'done'
   argv?: string[]
   dir?: string
+  // set over the host's environment for the run: COLOR_ENV when the rule asks for colour
+  env?: Record<string, string>
   skip?: string
   exitCode?: number
+  // output lines as printed, SGR escapes kept: drawn as colour
   lines: string[]
   more: number
 }
