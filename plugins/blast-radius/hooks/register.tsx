@@ -187,13 +187,13 @@ type TextOf = ReturnType<EngineInterface['ui']['resolve']>['Text']
 // the report as rows: the pane of its own and the section in shell-center draw the same
 function reportRows(Text: TextOf, r: Report) {
   const rows: ReturnType<typeof Text>[] = []
-  rows.push(<Text dimColor>$ {r.command}</Text>)
+  rows.push(<Text mono dimColor>$ {r.command}</Text>)
   for (const err of r.errors) rows.push(<Text color="yellow">⚠ config: {err}</Text>)
   if (r.rm) {
-    rows.push(<Text bold>{r.rm.line}</Text>)
+    rows.push(<Text weight="bold">{r.rm.line}</Text>)
     for (const it of r.rm.items)
       rows.push(
-        <Text>
+        <Text mono>
           {'  '}
           {it.path}
           {it.kind === 'dir' ? '/' : ''}
@@ -206,7 +206,7 @@ function reportRows(Text: TextOf, r: Report) {
   }
   for (const p of r.previews) {
     rows.push(
-      <Text bold>
+      <Text mono weight="bold">
         🔍 {p.rule}: {p.argv ? p.argv.join(' ') : p.segment}
       </Text>,
     )
@@ -215,7 +215,7 @@ function reportRows(Text: TextOf, r: Report) {
     else {
       if (p.exitCode !== 0) rows.push(<Text color="red">{'  '}exit {p.exitCode}</Text>)
       if (!p.lines.length) rows.push(<Text dimColor>{'  '}(no output)</Text>)
-      for (const l of p.lines) rows.push(<Text>{'  '}{l}</Text>)
+      for (const l of p.lines) rows.push(<Text mono>{'  '}{l}</Text>)
       if (p.more) rows.push(<Text dimColor>{'  '}… {p.more} more lines</Text>)
     }
   }
@@ -308,7 +308,7 @@ export const register: Register = on => {
           <Text mono dimColor wrap="truncate">
             {'─'.repeat(cols)}
           </Text>
-          <Text bold>blast-radius</Text>
+          <Text weight="bold">blast-radius</Text>
           {reportRows(Text, r).slice(1)}
         </Box>
       </Box>
