@@ -63,3 +63,71 @@ test('session.start marks the hub active', async ($, on) => {
   const { text } = await $.command.run({ command: 'shell-center', args: 'doctor', origin: 'person', presentation: 'terminal' } as never)
   expect(text).toContain('active: true')
 })
+
+test('a Code Mode script asking for approval opens the pane and closes it once answered', async ($, on) => {
+  const events: string[] = []
+  on('ui.open', (_, e) => {
+    events.push(`open ${e.id}`)
+    return { value: { isPlaced: true } }
+  })
+  on('ui.close', (_, e) => {
+    events.push(`close ${e.id}`)
+    return { value: undefined }
+  })
+  on('tool.check', () => ({ decision: 'ask' }))
+  on('tool.call', () => ({ result: {} }))
+
+  await $.tool.call({ tool: 'REPL', code: 'await Bash({ command: "ls" })' } as never)
+
+  expect(events).toEqual(['open shell-center', 'close shell-center'])
+})
+
+
+test('a script stays listed until it ends, its own calls come and go above it', async ($, on) => {
+  const events: string[] = []
+  // each call runs until the test ends it
+  const gates = new Map<string, () => void>()
+  const started = new Map<string, () => void>()
+  const running = (id: string) => new Promise<void>(resolve => started.set(id, resolve))
+  on('ui.open', (_, e) => {
+    events.push(`open ${e.id}`)
+    return { value: { isPlaced: true } }
+  })
+  on('ui.close', (_, e) => {
+    events.push(`close ${e.id}`)
+    return { value: undefined }
+  })
+  on('tool.check', () => ({ decision: 'ask' }))
+  // plays the person's yes to each ask
+  on('classic.PermissionRequest', () => ({ decision: { behavior: 'allow' } }))
+  on('tool.call', async (_, e) => {
+    const id = e.tool_use_id ?? ''
+    await new Promise<void>(resolve => {
+      gates.set(id, resolve)
+      started.get(id)?.()
+    })
+    return { result: {} }
+  })
+  const doctor = async () =>
+    (await $.command.run({ command: 'shell-center', args: 'doctor', origin: 'person', presentation: 'terminal' } as never)).text ?? ''
+
+  const r1 = running('r1')
+  const script = $.tool.call({ tool: 'REPL', tool_use_id: 'r1', code: 'await Bash({ command: "ls" })' } as never)
+  await r1
+  // a Bash call while the script runs, as the script's own call would be
+  const b1 = running('b1')
+  const bash = $.tool.call({ tool: 'Bash', tool_use_id: 'b1', command: 'ls' } as never)
+  await b1
+  const during = await doctor()
+  gates.get('b1')!()
+  await bash
+  const after = await doctor()
+  gates.get('r1')!()
+  await script
+
+  expect(during).toMatch(/r1 script: await Bash[^\n]*\n\s*b1 \$ ls/)
+  expect(after).toContain('r1 script:')
+  expect(after).not.toContain('b1')
+  // the pane stays open for the script's whole run, then closes once
+  expect(events).toEqual(['open shell-center', 'open shell-center', 'close shell-center'])
+})

@@ -1,7 +1,7 @@
 {
   "name": "shell-center",
   "version": "1.0.0",
-  "description": "One pane for the Bash command waiting for approval; other plugins draw their sections into it",
+  "description": "One pane for the Bash command or Code Mode script waiting for approval; other plugins draw their sections into it",
   "author": {
     "name": "aqaurius6666"
   },
@@ -12,7 +12,8 @@
     "bash",
     "permissions",
     "pane",
-    "hub"
+    "hub",
+    "code-mode"
   ],
   "types": "./types/index.d.ts"
 }

@@ -1,4 +1,4 @@
-// Shell center: one pane for the Bash command waiting for approval.
+// Shell center: one pane for the Bash command or Code Mode script waiting for approval.
 // It draws nothing itself; other plugins draw their sections into it with
 //   on('ui.render', { component: 'Pane', plugin: '*', requestId: 'shell-center' }, ($, e, next) =>
 //     <Box>{await next(e)}{section}</Box>)
@@ -50,6 +50,19 @@ async function loadSections($: EngineInterface) {
   return found
 }
 
+// A Bash command, or a Code Mode script (the REPL tool, its `code`), is waiting for an answer.
+// A REPL hook must spell the tool's full name to hear the model's call.
+async function asked($: EngineInterface, id: string | undefined, command: unknown, tool: Pending['tool']) {
+  if (!id || typeof command !== 'string') return
+  await update($, pending, list => [...list.filter(p => p.id !== id), { id, command, tool }])
+  void $.ui.open({ id: PANE, title: 'Shell center' })
+}
+
+async function answered($: EngineInterface, id: string | undefined) {
+  const left = await update($, pending, list => list.filter(p => p.id !== id))
+  if (left.length === 0) await $.ui.close({ id: PANE }).catch(() => {})
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     // sections first: a section plugin reading `active` true then sees the list too
@@ -81,7 +94,7 @@ export const register: Register = on => {
           `sections: ${names.length ? `${names.join(', ')} (others open their own pane)` : 'all plugins'}`,
           ...errors.map(x => `  ⚠ ${x}`),
           `pending: ${list.length ? '' : 'none'}`,
-          ...list.map(p => `  ${p.id} $ ${p.command}`),
+          ...list.map(p => `  ${p.id} ${p.tool === 'REPL' ? 'script:' : '$'} ${p.command.split('\n')[0]}${p.command.includes('\n') ? ' …' : ''}`),
         ].join('\n'),
       }
     }
@@ -92,12 +105,13 @@ export const register: Register = on => {
 
   on('tool.check', { tool: 'Bash' }, async ($, e, next) => {
     const verdict = await next(e)
-    const command = (e.input as { command?: unknown }).command
-    if (verdict.decision === 'ask' && e.tool_use_id && typeof command === 'string') {
-      const id = e.tool_use_id
-      await update($, pending, list => [...list.filter(p => p.id !== id), { id, command }])
-      void $.ui.open({ id: PANE, title: 'Shell center' })
-    }
+    if (verdict.decision === 'ask') await asked($, e.tool_use_id, (e.input as { command?: unknown }).command, 'Bash')
+    return verdict
+  }).catch(($, e, next) => next(e))
+
+  on('tool.check', { tool: 'REPL' }, async ($, e, next) => {
+    const verdict = await next(e)
+    if (verdict.decision === 'ask') await asked($, e.tool_use_id, (e.input as { code?: unknown }).code, 'REPL')
     return verdict
   }).catch(($, e, next) => next(e))
 
@@ -106,8 +120,15 @@ export const register: Register = on => {
     try {
       return await next(e)
     } finally {
-      const left = await update($, pending, list => list.filter(p => p.id !== e.tool_use_id))
-      if (left.length === 0) await $.ui.close({ id: PANE }).catch(() => {})
+      await answered($, e.tool_use_id)
+    }
+  })
+
+  on('tool.call', { tool: 'REPL' }, async ($, e, next) => {
+    try {
+      return await next(e)
+    } finally {
+      await answered($, e.tool_use_id)
     }
   })
 
