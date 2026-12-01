@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0](https://github.com/aqaurius6666/ai-plugins/compare/shell-center--v1.0.0...shell-center--v1.1.0) (2026-12-01)
+
+
+### Features
+
+* **codemode-preview:** show the running Code Mode script, pinned atop shell-center ([ed06640](https://github.com/aqaurius6666/ai-plugins/commit/ed066404f32b01df85558bb96ca79e0f626e5c05))
+* **shell-center:** show Code Mode scripts in the pane too ([2303090](https://github.com/aqaurius6666/ai-plugins/commit/2303090a6b8aaa591386bce44adb6d3d808fd79b))
+
+
+### Bug Fixes
+
+* **shell-center:** list a Code Mode script from its start, not on an ask ([e232c86](https://github.com/aqaurius6666/ai-plugins/commit/e232c8685662939cda78480385117475411502ff))
+
 ## 1.0.0 (2026-11-30)
 
 
