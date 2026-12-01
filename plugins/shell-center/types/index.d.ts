@@ -1,5 +1,5 @@
-// A Bash command waiting for the person's approval
-export type Pending = { id: string; command: string }
+// A Bash command, or a Code Mode script (REPL tool: `command` holds its code), waiting for the person's approval
+export type Pending = { id: string; command: string; tool?: 'Bash' | 'REPL' }
 
 declare module 'claude-code' {
   interface PluginState {

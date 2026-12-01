@@ -12,6 +12,10 @@
       "component": "blast-radius",
       "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
     },
+    "plugins/codemode-preview": {
+      "component": "codemode-preview",
+      "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
+    },
     "plugins/env-badge": {
       "component": "env-badge",
       "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
