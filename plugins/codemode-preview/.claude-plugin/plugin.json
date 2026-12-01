@@ -1,0 +1,19 @@
+{
+  "name": "codemode-preview",
+  "version": "0.1.0",
+  "description": "Shows the Code Mode script waiting for approval, JavaScript highlighted, pinned at the top of shell-center's pane",
+  "author": {
+    "name": "aqaurius6666"
+  },
+  "homepage": "https://github.com/aqaurius6666/ai-plugins/tree/main/plugins/codemode-preview",
+  "repository": "https://github.com/aqaurius6666/ai-plugins",
+  "license": "MIT",
+  "keywords": [
+    "code-mode",
+    "repl",
+    "javascript",
+    "permissions",
+    "pane"
+  ],
+  "types": "./types/index.d.ts"
+}
