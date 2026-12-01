@@ -8,15 +8,26 @@
 
 import { isWord, lex, type Segment, type Word } from './parse'
 
-export type Rule = { id: string; match: RegExp; preview: string }
+export type Rule = { id: string; match: RegExp; preview: string; color?: boolean }
 
 export type Plan =
-  | { rule: string; segment: string; argv: string[]; dir: string }
+  | { rule: string; segment: string; argv: string[]; dir: string; env?: Record<string, string> }
   | { rule: string; segment: string; skip: string }
 
 type Options = Readonly<Record<string, unknown>>
 
 export const SOURCES = ['user', 'project', 'local', 'flag', 'policy'] as const
+
+// `<id>.color: true`: asks the usual programs for colour although their output is a pipe.
+// Node/chalk, CLICOLOR tools (BSD and macOS ls, ...), and git (`color.ui=always`, as `-c`
+// would; it replaces a GIT_CONFIG_COUNT of the host's own). Others take a flag in the preview.
+export const COLOR_ENV: Readonly<Record<string, string>> = {
+  FORCE_COLOR: '1',
+  CLICOLOR_FORCE: '1',
+  GIT_CONFIG_COUNT: '1',
+  GIT_CONFIG_KEY_0: 'color.ui',
+  GIT_CONFIG_VALUE_0: 'always',
+}
 
 // a program that would run its arguments as code, or hide what runs
 const REFUSED = new Set(['sh', 'bash', 'zsh', 'fish', 'dash', 'ksh', 'eval', 'exec', 'env', 'sudo', 'xargs', 'nohup', 'command', 'builtin', 'time', 'nice', 'python', 'python3', 'node', 'perl', 'ruby'])
@@ -42,7 +53,7 @@ export function rulesOf(options: Options): { rules: Rule[]; errors: string[]; un
   const errors: string[] = []
   const ruleIds = Array.isArray(ids) ? ids.map(String) : []
   // keys nothing reads (typos); shown by /blast-radius doctor
-  const known = new Set(['rules', ...ruleIds.flatMap(id => [`${id}.match`, `${id}.preview`])])
+  const known = new Set(['rules', ...ruleIds.flatMap(id => [`${id}.match`, `${id}.preview`, `${id}.color`])])
   const unknownKeys = Object.keys(options).filter(k => !known.has(k))
   for (const id of ruleIds) {
     const match = options[`${id}.match`]
@@ -51,8 +62,10 @@ export function rulesOf(options: Options): { rules: Rule[]; errors: string[]; un
       errors.push(`${id}: needs "${id}.match" and "${id}.preview" strings`)
       continue
     }
+    const color = options[`${id}.color`]
+    if (color !== undefined && typeof color !== 'boolean') errors.push(`${id}: "${id}.color" must be true or false`)
     try {
-      rules.push({ id, match: new RegExp(match), preview })
+      rules.push({ id, match: new RegExp(match), preview, color: color === true })
     } catch (err) {
       errors.push(`${id}: bad regex: ${String(err)}`)
     }
@@ -74,5 +87,5 @@ export function plan(rule: Rule, seg: Segment): Plan | undefined {
   if (words.some(w => w.dynamic)) return { ...base, skip: 'preview holds $VAR or $(..)' }
   const program = words[0]!.text.split('/').pop()!
   if (REFUSED.has(program)) return { ...base, skip: `${program} is not allowed as a preview` }
-  return { ...base, argv: words.map(w => w.text), dir: seg.dir }
+  return { ...base, argv: words.map(w => w.text), dir: seg.dir, ...(rule.color && { env: { ...COLOR_ENV } }) }
 }

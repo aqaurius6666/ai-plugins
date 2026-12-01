@@ -9,7 +9,7 @@ export type Stat = { kind: 'file' | 'dir' | 'other'; size: number; isLink: boole
 export type Host = {
   cwd: string
   home: string | undefined
-  run: (argv: readonly string[], init: { cwd?: string; timeoutMs: number }) => Promise<RunResult>
+  run: (argv: readonly string[], init: { cwd?: string; timeoutMs: number; env?: Record<string, string> }) => Promise<RunResult>
   stat: (path: string) => Promise<Stat | undefined>
   list: (dir: string) => Promise<readonly { name: string }[]>
 }

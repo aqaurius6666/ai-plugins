@@ -115,6 +115,14 @@ Settings are read on every prompt: edits apply without a reload. A broken rule s
 
 - `match` is a JavaScript regex, tested against **each command of a chain or pipe on its own**: in `cd app && kubectl delete pod a | tee log` it sees `cd app`, `kubectl delete pod a` and `tee log`. `VAR=x` and `sudo` prefixes are dropped first.
 - `preview` fills `$0`-`$9` from the match, then splits into words the way the shell would (quotes kept). It runs in the directory a `cd` earlier in the chain left, 10 s at most.
+- **Colour:** the pane draws a preview's colours and bold/dim/underline as the program printed them (16, 256 and true colour; the 16 basic ones follow your theme). Other escape codes are dropped. Most programs print no colour into a pipe, so ask for it:
+  - `"<id>.color": true` sets `FORCE_COLOR=1`, `CLICOLOR_FORCE=1` and git's `color.ui=always` for that preview. This is enough for git, Node tools and BSD/macOS `ls`.
+  - Any other program takes its own flag in the preview: `ls --color=always`, `grep --color=always`, `kubectl diff` with `KUBECTL_EXTERNAL_DIFF="diff --color=always -u"` set in your own shell.
+
+  ```json
+  "greset.preview": "git diff --stat HEAD",
+  "greset.color": true
+  ```
 
 Ready-made rules, each covered by a test, are in [`examples/rules.ts`](examples/rules.ts) (plain JSON after `export default`). Copy the ones you want:
 
