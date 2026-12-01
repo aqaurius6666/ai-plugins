@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.9.0](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.8.0...blast-radius--v0.9.0) (2026-12-01)
+
+
+### Features
+
+* **blast-radius:** draw dry-run output in its own colours ([99c77f3](https://github.com/aqaurius6666/ai-plugins/commit/99c77f30256b9c4a984d0442172c3c9b41c0a0bd))
+* **blast-radius:** monospace face and coloured dry-run output ([3007b9f](https://github.com/aqaurius6666/ai-plugins/commit/3007b9fd8a2eca3745d2d1be67a1b437cc061858))
+
+
+### Bug Fixes
+
+* **blast-radius:** draw commands, paths and output in the monospace face ([4339827](https://github.com/aqaurius6666/ai-plugins/commit/43398279147c85369ab5922f4c5a8f7d67d7885f))
+
 ## [0.8.0](https://github.com/aqaurius6666/ai-plugins/compare/blast-radius--v0.7.0...blast-radius--v0.8.0) (2026-11-30)
 
 
