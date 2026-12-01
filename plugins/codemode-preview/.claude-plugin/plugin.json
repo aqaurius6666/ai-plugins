@@ -1,6 +1,6 @@
 {
   "name": "codemode-preview",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Shows the Code Mode script waiting for approval, JavaScript highlighted, pinned at the top of shell-center's pane",
   "author": {
     "name": "aqaurius6666"
