@@ -14,9 +14,10 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 | Plugin | What it does |
 |---|---|
 | [blast-radius](plugins/blast-radius) | Preview what a Bash command (rm, chains, pipes) would affect, under the permission dialog |
+| [codemode-preview](plugins/codemode-preview) | Code Mode script waiting for approval, JavaScript highlighted, pinned at the top of shell-center's pane |
 | [env-badge](plugins/env-badge) | Badge under each Bash row naming the target env (AWS profile, kube context) |
 | [footprint](plugins/footprint) | Live map of aws/kubectl commands and MCP calls: what was touched, read vs write |
-| [shell-center](plugins/shell-center) | One pane for the pending Bash command; shell-prettier and blast-radius draw their sections into it |
+| [shell-center](plugins/shell-center) | One pane for the pending Bash command or Code Mode script; shell-prettier, blast-radius and codemode-preview draw their sections into it |
 | [shell-prettier](plugins/shell-prettier) | Pane showing the pending Bash command, one command per line |
 | [slash-alias](plugins/slash-alias) | Expand short slash aliases with Tab |
 

@@ -33,7 +33,12 @@
     {
       "name": "shell-center",
       "source": "./plugins/shell-center",
-      "description": "One pane for the Bash command waiting for approval: shell-prettier, blast-radius and other plugins draw their sections into it."
+      "description": "One pane for the Bash command or Code Mode script waiting for approval: shell-prettier, blast-radius, codemode-preview and other plugins draw their sections into it."
+    },
+    {
+      "name": "codemode-preview",
+      "source": "./plugins/codemode-preview",
+      "description": "Shows the Code Mode script waiting for approval, JavaScript highlighted, pinned at the top of shell-center's pane."
     }
   ]
 }
