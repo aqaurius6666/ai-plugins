@@ -21,10 +21,13 @@ test('keywords, strings, numbers, literals and comments', () => {
   ].filter(x => x.slice(x.indexOf(':') + 1).trim()))
 })
 
-test('a capitalised or mcp__ call is a tool, a lowercase one a call, `new X(` a plain call', () => {
-  const k = kinds('await Bash({ command: "ls" }); await mcp__x__y({}); parse(a); new Promise(r => r())')
-  expect(k).toContain('tool:Bash')
+test('a shell call $`…` and an mcp__ call are tools, any other call a call', () => {
+  const k = kinds('const [a] = await Promise.all([$`git log -3`.text()]); await mcp__x__y({}); parse(a); new Promise(r => r())')
+  expect(k).toContain('tool:$')
+  expect(k).toContain('string:`git log -3`')
   expect(k).toContain('tool:mcp__x__y')
+  expect(k).toContain('call:all')
+  expect(k).toContain('call:text')
   expect(k).toContain('call:parse')
   expect(k).toContain('call:Promise')
 })

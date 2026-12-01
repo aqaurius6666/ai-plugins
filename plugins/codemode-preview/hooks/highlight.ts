@@ -46,7 +46,6 @@ function regexEnd(src: string, i: number): number {
 export function tokenize(src: string): Span[] {
   const out: Span[] = []
   let last = '' // the last token that is not space or comment
-  let prevWord = ''
   const push = (kind: Kind, text: string) => {
     const top = out.at(-1)
     if (top && top.kind === kind && kind === 'plain') top.text += text
@@ -107,18 +106,16 @@ export function tokenize(src: string): Span[] {
         ? 'keyword'
         : LITERALS.has(word) && !member
           ? 'literal'
-          : after && !member && prevWord !== 'new' && (/^[A-Z]/.test(word) || word.startsWith('mcp__'))
-            ? 'tool' // a call such as Bash(…) or mcp__server__tool(…): likely a tool the script calls
+          : (word === '$' && src[IDENT.lastIndex] === '`') || (after && !member && word.startsWith('mcp__'))
+            ? 'tool' // a shell call $`…`, or mcp__server__tool(…): a tool the script calls
             : after
               ? 'call'
               : 'plain'
       push(kind, word)
-      prevWord = word
       i = IDENT.lastIndex
       continue
     }
     push('plain', c)
-    prevWord = ''
     i++
   }
   return out

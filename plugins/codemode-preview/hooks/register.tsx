@@ -1,4 +1,4 @@
-// codemode-preview: the Code Mode script (the REPL tool's `code`) waiting for approval,
+// codemode-preview: the Code Mode script (the REPL tool's `code`) running while a call asks,
 // JavaScript highlighted with line numbers. With shell-center running it draws a section
 // pinned at the top of the hub's pane, above the other sections; else a pane of its own.
 // A script stays shown until it ends, so a Bash call it makes is drawn beneath it.
@@ -66,31 +66,33 @@ function scriptView({ Box, Text }: Pick<Els, 'Box' | 'Text'>, p: Pending, cols: 
 }
 
 export const register: Register = on => {
-  // A hook on the REPL tool must spell its full name to hear the model's call
-  on('tool.check', { tool: 'REPL' }, async ($, e, next) => {
-    const verdict = await next(e)
-    const input = e.input as { code?: unknown; description?: unknown }
-    if (verdict.decision === 'ask' && e.tool_use_id && typeof input.code === 'string') {
-      const id = e.tool_use_id
+  // The engine runs a script without asking (outside auto mode): the calls it makes ask on
+  // their own. So a script is listed from its start, and shown once something asks.
+  // A hook on the REPL tool must spell its full name to hear the model's call.
+  on('tool.call', { tool: 'REPL' }, async ($, e, next) => {
+    const input = e as { code?: unknown; description?: unknown }
+    const id = e.tool_use_id
+    if (id && typeof input.code === 'string') {
       const code = input.code
       const description = typeof input.description === 'string' && input.description.trim() ? input.description.trim() : undefined
-      await update($, pending, list => [...list.filter(p => p.id !== id), { id, code, description }])
-      // with shell-center running, its pane shows the script: no second pane
-      if (!(await inHub($))) void $.ui.open({ id: PANE, title: 'Pending script' })
+      await update($, pending, list => [...list.filter(p => p.id !== id), { id, code, description }]).catch(() => [])
     }
-
-    return verdict
-  }).catch(($, e, next) => next(e))
-
-  // tool.check runs inside this next(e); it resolves once the script has ended
-  on('tool.call', { tool: 'REPL' }, async ($, e, next) => {
     try {
       return await next(e)
     } finally {
-      const left = await update($, pending, list => list.filter(p => p.id !== e.tool_use_id))
+      const left = await update($, pending, list => list.filter(p => p.id !== id))
       if (left.length === 0) await $.ui.close({ id: PANE }).catch(() => {})
     }
   })
+
+  // the script itself asks (auto mode), or a call it makes asks: without shell-center, open
+  // this plugin's pane. With it, the hub opens its pane and this plugin draws on top of it.
+  on('tool.check', async ($, e, next) => {
+    const verdict = await next(e)
+    if (verdict.decision === 'ask' && (await read($, pending)).length > 0 && !(await inHub($)))
+      void $.ui.open({ id: PANE, title: 'Pending script' })
+    return verdict
+  }).catch(($, e, next) => next(e))
 
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Text } = $.ui.resolve(e)

@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-test('its own pane opens on ask and closes once the script has ended', async ($, on) => {
+test('a script asking (auto mode) opens its own pane, closed once the script has ended', async ($, on) => {
   const events: string[] = []
   on('ui.open', (_, e) => {
     events.push(`open ${e.id}`)
@@ -19,21 +19,41 @@ test('its own pane opens on ask and closes once the script has ended', async ($,
   expect(events).toEqual(['open codemode-preview', 'close codemode-preview'])
 })
 
-test('no pane when the script does not ask, nor for a Bash command', async ($, on) => {
+test('a call that asks while a script runs opens its own pane; one asking with no script does not', async ($, on) => {
   const events: string[] = []
-  on('ui.open', () => {
-    events.push('open')
+  let release = () => {}
+  let started = () => {}
+  const running = new Promise<void>(resolve => (started = resolve))
+  on('ui.open', (_, e) => {
+    events.push(`open ${e.id}`)
     return { value: { isPlaced: true } }
   })
-  on('ui.close', () => ({ value: undefined }))
-  on('tool.check', (_, e) => ({ decision: e.tool === 'Bash' ? 'ask' : 'allow' }))
+  on('ui.close', (_, e) => {
+    events.push(`close ${e.id}`)
+    return { value: undefined }
+  })
+  // as the engine: the script runs unasked, the calls it makes ask
+  on('tool.check', (_, e) => ({ decision: e.tool === 'REPL' ? 'allow' : 'ask' }))
   on('classic.PermissionRequest', () => ({ decision: { behavior: 'allow' } }))
-  on('tool.call', () => ({ result: {} }))
+  on('tool.call', async (_, e) => {
+    if (e.tool === 'REPL')
+      await new Promise<void>(resolve => {
+        release = resolve
+        started()
+      })
+    return { result: {} }
+  })
 
-  await $.tool.call({ tool: 'REPL', tool_use_id: 'r1', code: '1 + 1' } as never)
-  await $.tool.call({ tool: 'Bash', tool_use_id: 'b1', command: 'ls' } as never)
-
+  await $.tool.call({ tool: 'Bash', tool_use_id: 'b0', command: 'ls' } as never)
   expect(events).toEqual([])
+
+  const script = $.tool.call({ tool: 'REPL', tool_use_id: 'r1', code: 'await $`mise --version`' } as never)
+  await running
+  await $.tool.call({ tool: 'Bash', tool_use_id: 'b1', command: 'mise --version' } as never)
+  expect(events).toEqual(['open codemode-preview'])
+  release()
+  await script
+  expect(events).toEqual(['open codemode-preview', 'close codemode-preview'])
 })
 
 test('the pane draws the script with line numbers', async ($, on) => {
