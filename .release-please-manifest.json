@@ -6,5 +6,5 @@
   "plugins/shell-center": "1.1.0",
   "plugins/shell-prettier": "0.6.0",
   "plugins/slash-alias": "0.1.0",
-  "plugins/statusline": "0.1.0"
+  "plugins/statusline": "0.2.0"
 }

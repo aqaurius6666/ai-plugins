@@ -1,6 +1,6 @@
 {
   "name": "statusline",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Two-line status line (project, model, context, 5h and 7d limits, branch, running subagents, cost per hour) and a one-line row per subagent. Native mod: no shell scripts, no keychain, no curl.",
   "author": {
     "name": "aqaurius6666"
