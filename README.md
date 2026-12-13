@@ -20,6 +20,7 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 | [shell-center](plugins/shell-center) | One pane for the pending Bash command or Code Mode script; shell-prettier, blast-radius and codemode-preview draw their sections into it |
 | [shell-prettier](plugins/shell-prettier) | Pane showing the pending Bash command, one command per line |
 | [slash-alias](plugins/slash-alias) | Expand short slash aliases with Tab |
+| [statusline](plugins/statusline) | Two-line status line (context, 5h/7d limits, branch, subagents, cost/hr) and one-line subagent rows |
 
 ## Development
 
