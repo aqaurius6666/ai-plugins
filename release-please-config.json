@@ -35,6 +35,10 @@
     "plugins/slash-alias": {
       "component": "slash-alias",
       "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
+    },
+    "plugins/statusline": {
+      "component": "statusline",
+      "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
     }
   }
 }

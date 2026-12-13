@@ -1,0 +1,4 @@
+{
+  "description": "Two-line status line under the prompt and one-line subagent rows",
+  "modules": ["./register.ts"]
+}
