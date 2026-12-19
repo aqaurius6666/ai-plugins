@@ -41,6 +41,11 @@
       "description": "Shows the Code Mode script waiting for approval, JavaScript highlighted, pinned at the top of shell-center's pane."
     },
     {
+      "name": "copy-segment",
+      "source": "./plugins/copy-segment",
+      "description": "Copy buttons under each assistant reply: press one to copy a single markdown table (raw markdown) or a single fenced code block (source only)."
+    },
+    {
       "name": "statusline",
       "source": "./plugins/statusline",
       "description": "Two-line status line (context, 5h and 7d limits, branch, running subagents, cost per hour) and one-line subagent rows, as a native mod."
