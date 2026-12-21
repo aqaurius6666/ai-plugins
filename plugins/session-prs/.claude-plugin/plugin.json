@@ -1,6 +1,6 @@
 {
   "name": "session-prs",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Tracks every pull request created in this session, across repos, in a pane and a band above the prompt",
   "author": {
     "name": "aqaurius6666"
