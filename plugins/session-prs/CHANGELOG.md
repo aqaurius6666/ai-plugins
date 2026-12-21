@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/aqaurius6666/ai-plugins/compare/session-prs--v0.3.0...session-prs--v0.4.0) (2026-12-21)
+
+
+### Features
+
+* **session-prs:** show only open PRs in the band, add All button, drop status line ([#42](https://github.com/aqaurius6666/ai-plugins/issues/42)) ([139f7b2](https://github.com/aqaurius6666/ai-plugins/commit/139f7b25ff9b197bf9e4bcfa1c30de82b8ee3e9f))
+
 ## [0.3.0](https://github.com/aqaurius6666/ai-plugins/compare/session-prs--v0.2.0...session-prs--v0.3.0) (2026-12-21)
 
 
