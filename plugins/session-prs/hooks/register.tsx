@@ -83,7 +83,6 @@ const refresh = async ($: any) => {
         : list.map(p => (p.url === pr.url ? { ...p, ...patch } : p)),
     )
   }
-  $.ui.status(summary(await read($, prs)))
 }
 
 // One short token for the band: `#123 ✓`, `#124 ✗`, `#125 …`, `#126 merged`.
@@ -97,16 +96,6 @@ const short = (p: Pr): string => {
 
 // The long form for the marquee: `org/repo#123 ✓`.
 const long = (p: Pr): string => short(p).replace(/^#\d+/, `${p.repo}#${p.number}`)
-
-// Status line summary: `PRs 3 · 1 ✗ · 1 merged`.
-const summary = (list: Pr[]): string | undefined => {
-  if (list.length === 0) return undefined
-  const failing = list.filter(p => p.status?.checks === 'failing').length
-  const merged = list.filter(p => p.status?.state === 'MERGED').length
-  return [`PRs ${list.length}`, failing && `${failing} ✗`, merged && `${merged} merged`]
-    .filter(Boolean)
-    .join(' · ')
-}
 
 const label = (p: Pr): string => {
   if (p.error && !p.status) return 'status unavailable'
@@ -174,7 +163,6 @@ export const register: Register = on => {
       })
       return [...list, ...fresh]
     })
-    $.ui.status(summary(await read($, prs)))
     void refresh($)
 
     return ran
@@ -182,7 +170,9 @@ export const register: Register = on => {
 
   // The band above the prompt: one row, nothing when no PR was seen or hidden.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    const list = await read($, prs)
+    // Only PRs still in play (open, draft, or not checked yet). Merged and
+    // closed ones stay in the pane.
+    const list = (await read($, prs)).filter(p => !p.status || p.status.state === 'OPEN')
     if (e.props.hasSurvey || list.length === 0 || (await read($, isHidden))) {
       return next(e)
     }
@@ -191,6 +181,16 @@ export const register: Register = on => {
     const shown = list.slice(-6)
     const width = Math.max(10, (e.props.bodyColumns ?? 120) - CHROME)
     const hide = <Button key="hide" label="Hide" onPress={() => update($, isHidden, () => true)} />
+    const all = (
+      <Button
+        key="all"
+        label="All"
+        onPress={async () => {
+          await $.ui.open({ id: PANE, title: 'Session PRs' })
+          void refresh($)
+        }}
+      />
+    )
 
     // Fits: static, every PR a link.
     const full = shown.map(long).join(GAP)
@@ -203,6 +203,7 @@ export const register: Register = on => {
               {long(p)}
             </Link>
           ))}
+          {all}
           {hide}
         </Box>
       )
@@ -230,6 +231,7 @@ export const register: Register = on => {
             <Text>{' '.repeat(Math.max(0, width - rest.length - 1))}</Text>
           </Box>
         </Box>
+        {all}
         {hide}
       </Box>
     )

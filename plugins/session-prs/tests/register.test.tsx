@@ -159,3 +159,58 @@ test('Hide removes the band and the pane button brings it back', async ($, on) =
   expect(await shown.find({ type: 'Link' })).toBeDefined()
   await shown.unmount()
 })
+
+const merged: Gh = {
+  exitCode: 0,
+  stdout: JSON.stringify({
+    title: 'Add widgets',
+    state: 'MERGED',
+    isDraft: false,
+    reviewDecision: 'APPROVED',
+    mergeable: 'UNKNOWN',
+    statusCheckRollup: [{ conclusion: 'SUCCESS' }],
+  }),
+  stderr: '',
+}
+
+test('a merged PR is not in the band, but stays in the pane', async ($, on) => {
+  world(on, `created ${URL}\n`, merged)
+  await $.tool.call({ tool: 'Bash', command: 'create-pr' })
+  await settle()
+
+  const band = await $.ui.mount({ ...BAND, props: {} })
+  expect(await band.find({ type: 'Link' })).toBeUndefined()
+  await band.unmount()
+
+  const pane = await $.ui.mount({ ...PANE, props: {} })
+  expect(await pane.find({ type: 'Text', text: /acme\/widgets#42/ })).toBeDefined()
+  await pane.unmount()
+})
+
+test('a draft PR is shown in the band', async ($, on) => {
+  const draft: Gh = { ...OK, stdout: JSON.stringify({ ...JSON.parse(OK.stdout), isDraft: true }) }
+  world(on, `created ${URL}\n`, draft)
+  await $.tool.call({ tool: 'Bash', command: 'create-pr' })
+  await settle()
+
+  const band = await $.ui.mount({ ...BAND, props: { bodyColumns: 120 } })
+  expect(await band.find({ type: 'Link', text: /acme\/widgets#42 draft/ })).toBeDefined()
+  await band.unmount()
+})
+
+test('the All button opens the pane', async ($, on) => {
+  world(on, `created ${URL}\n`)
+  let opened = 0
+  on('ui.open', () => {
+    opened += 1
+    return { value: undefined }
+  })
+  await $.tool.call({ tool: 'Bash', command: 'create-pr' })
+  await settle()
+
+  const band = await $.ui.mount({ ...BAND, props: {} })
+  await band.press({ key: 'all' })
+  await settle()
+  expect(opened).toBe(1)
+  await band.unmount()
+})
