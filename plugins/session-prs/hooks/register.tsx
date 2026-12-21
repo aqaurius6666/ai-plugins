@@ -5,9 +5,16 @@ import type { Pr, PrStatus } from '../types'
 
 const PANE = 'session-prs'
 const REFRESH_MS = 60_000
+// Marquee: one character per tick.
+const TICK_MS = 250
+const GAP = '   ·   '
+// Columns the band's other cells take ("PRs:", the Hide button, gaps), plus slack.
+const CHROME = 18
 const isHidden = atom({ plugin: 'session-prs', key: 'isHidden' } as const, false)
 // Change the tag when Pr's fields change: it declines what an earlier
 // version stored, which outlives a reload.
+// Frame counter of the marquee. Only a band that scrolls reads it.
+const tick = atom({ plugin: 'session-prs', key: 'tick' } as const, 0)
 const prs = atom({ plugin: 'session-prs', key: 'prs' } as const, [], {
   shape: 'prs-2',
 })
@@ -88,6 +95,9 @@ const short = (p: Pr): string => {
   return `#${p.number} ${s.isDraft ? 'draft ' : ''}${mark}`
 }
 
+// The long form for the marquee: `org/repo#123 ✓`.
+const long = (p: Pr): string => short(p).replace(/^#\d+/, `${p.repo}#${p.number}`)
+
 // Status line summary: `PRs 3 · 1 ✗ · 1 merged`.
 const summary = (list: Pr[]): string | undefined => {
   if (list.length === 0) return undefined
@@ -122,6 +132,11 @@ export const register: Register = on => {
       })
     }
     void $.clock.every(REFRESH_MS, () => void refresh($))
+    // Redraws only the bands that read `tick`, and only while one could show.
+    void $.clock.every(TICK_MS, async () => {
+      if ((await read($, prs)).length === 0 || (await read($, isHidden))) return
+      await update($, tick, n => (n + 1) % 1_000_000)
+    })
 
     return next(e)
   })
@@ -173,16 +188,49 @@ export const register: Register = on => {
     }
 
     const { Box, Button, Link, Text } = $.ui.resolve(e)
+    const shown = list.slice(-6)
+    const width = Math.max(10, (e.props.bodyColumns ?? 120) - CHROME)
+    const hide = <Button key="hide" label="Hide" onPress={() => update($, isHidden, () => true)} />
+
+    // Fits: static, every PR a link.
+    const full = shown.map(long).join(GAP)
+    if (full.length <= width) {
+      return (
+        <Box gap="sm">
+          <Text dimColor>PRs:</Text>
+          {shown.map(p => (
+            <Link key={p.url} href={p.url}>
+              {long(p)}
+            </Link>
+          ))}
+          {hide}
+        </Box>
+      )
+    }
+
+    // Too long: scroll it. The pointer cannot reach this module, so "stop on
+    // hover" is a swap the surface does itself: a static, clickable row of the
+    // short tokens is drawn over the marquee while the pointer is on it.
+    const loop = full + GAP
+    const at = (await read($, tick)) % loop.length
+    const frame = (loop + loop).slice(at, at + width)
+    const rest = shown.map(short).join(' ')
 
     return (
       <Box gap="sm">
         <Text dimColor>PRs:</Text>
-        {list.slice(-6).map(p => (
-          <Link key={p.url} href={p.url}>
-            {short(p)}
-          </Link>
-        ))}
-        <Button key="hide" label="Hide" onPress={() => update($, isHidden, () => true)} />
+        <Box key="marquee" position="relative" width={width}>
+          <Text wrap="truncate-end">{frame}</Text>
+          <Box position="absolute" top={0} left={0} width={width} display="none" hover={{ display: 'flex' }}>
+            {shown.map(p => (
+              <Link key={p.url} href={p.url}>
+                {short(p) + ' '}
+              </Link>
+            ))}
+            <Text>{' '.repeat(Math.max(0, width - rest.length - 1))}</Text>
+          </Box>
+        </Box>
+        {hide}
       </Box>
     )
   }).catch(($, e, next) => next(e))
