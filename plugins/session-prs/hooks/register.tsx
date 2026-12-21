@@ -190,11 +190,15 @@ export const register: Register = on => {
   on('ui.render', { component: 'Pane', requestId: PANE }, async ($, e) => {
     const { Box, Button, Link, Text } = $.ui.resolve(e)
     const list = await read($, prs)
+    const hidden = await read($, isHidden)
 
     return (
       <Box flexDirection="column" gap={1}>
-        <Box>
-          <Button onPress={() => void refresh($)}>Refresh</Button>
+        <Box gap="sm">
+          <Button key="refresh" onPress={() => void refresh($)}>Refresh</Button>
+          <Button key="toggle-band" onPress={() => update($, isHidden, h => !h)}>
+            {hidden ? 'Show band' : 'Hide band'}
+          </Button>
         </Box>
         {list.length === 0 && <Text dimColor>No PR created yet.</Text>}
         {list.map(p => (
