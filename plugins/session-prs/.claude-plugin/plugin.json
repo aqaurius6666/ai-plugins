@@ -1,0 +1,19 @@
+{
+  "name": "session-prs",
+  "version": "0.1.0",
+  "description": "Tracks every pull request created in this session, across repos, in a pane and a band above the prompt",
+  "author": {
+    "name": "aqaurius6666"
+  },
+  "homepage": "https://github.com/aqaurius6666/ai-plugins/tree/main/plugins/session-prs",
+  "repository": "https://github.com/aqaurius6666/ai-plugins",
+  "license": "MIT",
+  "keywords": [
+    "pull-request",
+    "github",
+    "session",
+    "status",
+    "pane"
+  ],
+  "types": "./types/index.d.ts"
+}
