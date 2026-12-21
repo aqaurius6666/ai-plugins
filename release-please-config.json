@@ -28,6 +28,10 @@
       "component": "footprint",
       "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
     },
+    "plugins/session-prs": {
+      "component": "session-prs",
+      "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]
+    },
     "plugins/shell-center": {
       "component": "shell-center",
       "extra-files": [{ "type": "json", "path": ".claude-plugin/plugin.json", "jsonpath": "$.version" }]

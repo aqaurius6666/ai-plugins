@@ -18,6 +18,7 @@ Personal Claude Code plugins, one monorepo, one marketplace (`aqaurius6666`).
 | [copy-segment](plugins/copy-segment) | Copy buttons under each reply: copy one table or one fenced code block, not the whole reply |
 | [env-badge](plugins/env-badge) | Badge under each Bash row naming the target env (AWS profile, kube context) |
 | [footprint](plugins/footprint) | Live map of aws/kubectl commands and MCP calls: what was touched, read vs write |
+| [session-prs](plugins/session-prs) | Every PR created in this session in one band and pane, with checks, review and merge state |
 | [shell-center](plugins/shell-center) | One pane for the pending Bash command or Code Mode script; shell-prettier, blast-radius and codemode-preview draw their sections into it |
 | [shell-prettier](plugins/shell-prettier) | Pane showing the pending Bash command, one command per line |
 | [slash-alias](plugins/slash-alias) | Expand short slash aliases with Tab |
