@@ -69,6 +69,7 @@ test('the same PR URL printed twice is read once', async ($, on) => {
   expect(w.argvs.length).toBe(1)
 })
 
+const PANE = { plugin: 'session-prs', surface: 'terminal', component: 'Pane', requestId: 'session-prs' } as const
 const BAND = { plugin: 'session-prs', surface: 'terminal', component: 'AbovePrompt' } as const
 
 test('a PR that gh cannot resolve (404) is dropped, not shown', async ($, on) => {
@@ -110,4 +111,27 @@ test('an auth or network error is not "gone": the PR stays', async ($, on) => {
   const ui = await $.ui.mount({ ...BAND, props: {} })
   expect(await ui.find({ type: 'Link' })).toBeDefined()
   await ui.unmount()
+})
+
+test('Hide removes the band and the pane button brings it back', async ($, on) => {
+  world(on, `created ${URL}\n`)
+  await $.tool.call({ tool: 'Bash', command: 'create-pr' })
+  await settle()
+
+  const band = await $.ui.mount({ ...BAND, props: {} })
+  expect(await band.find({ type: 'Link' })).toBeDefined()
+  await band.press({ key: 'hide' })
+  await band.unmount()
+
+  const hidden = await $.ui.mount({ ...BAND, props: {} })
+  expect(await hidden.find({ type: 'Link' })).toBeUndefined()
+  await hidden.unmount()
+
+  const pane = await $.ui.mount({ ...PANE, props: {} })
+  await pane.press({ key: 'toggle-band' })
+  await pane.unmount()
+
+  const shown = await $.ui.mount({ ...BAND, props: {} })
+  expect(await shown.find({ type: 'Link' })).toBeDefined()
+  await shown.unmount()
 })

@@ -4,7 +4,7 @@ Tracks every pull request created in this Claude Code session, across repos.
 
 - **Capture**: any `https://github.com/<owner>/<repo>/pull/<n>` URL printed by a Bash command is recorded, whichever command printed it.
 - **Band** above the prompt: the last 6 PRs as links (`#123 ✓`, `#124 ✗`, `#125 …`, `#126 merged`) and a Hide button.
-- **Pane** (`/prs` or `/pr-list`): per PR, repo, title, state, checks, review and conflicts, with a Refresh button.
+- **Pane** (`/prs` or `/pr-list`): per PR, repo, title, state, checks, review and conflicts, with a Refresh button and a Show band / Hide band button. The band's own Hide button is remembered across reloads; open the pane and press Show band to bring it back.
 - **Status line** summary: `PRs 3 · 1 ✗ · 1 merged`.
 
 Status is polled every 60 s for PRs that are open or not yet checked. Merged and closed PRs are final and not polled again.
