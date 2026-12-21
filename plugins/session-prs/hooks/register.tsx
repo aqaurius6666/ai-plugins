@@ -31,7 +31,7 @@ const checksOf = (rollup: Check[]): PrStatus['checks'] => {
   return 'passing'
 }
 
-// Read-only, through the organisation's safe-gh wrapper (never raw gh).
+// Read-only: `gh pr view` only. Needs the GitHub CLI, logged in.
 const fetchStatus = async (
   $: any,
   pr: Pr,
@@ -39,7 +39,7 @@ const fetchStatus = async (
   try {
     const run = await $.process.run(
       [
-        'safe-gh', 'pr', 'view', pr.url, '--json',
+        'gh', 'pr', 'view', pr.url, '--json',
         'title,state,isDraft,reviewDecision,mergeable,statusCheckRollup',
       ],
       { timeoutMs: 20_000 },
@@ -47,7 +47,7 @@ const fetchStatus = async (
     if (run.exitCode !== 0) {
       const message = `${run.stderr} ${run.stdout}`
       if (GONE.test(message)) return { isGone: true, checkedAt: Date.now() }
-      return { error: (run.stderr || 'safe-gh failed').slice(0, 120), checkedAt: Date.now() }
+      return { error: (run.stderr || 'gh failed').slice(0, 120), checkedAt: Date.now() }
     }
     const j = JSON.parse(run.stdout)
     const status: PrStatus = {

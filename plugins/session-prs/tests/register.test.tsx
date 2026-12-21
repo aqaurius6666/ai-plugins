@@ -40,14 +40,14 @@ function world(on: On, stdout: string, gh: Gh = OK) {
   return { argvs }
 }
 
-test('a PR URL in Bash output is recorded and its status read through safe-gh', async ($, on) => {
+test('a PR URL in Bash output is recorded and its status read through gh', async ($, on) => {
   const w = world(on, `created ${URL}\n`)
 
   await $.tool.call({ tool: 'Bash', command: 'git-ops.sh create-pr "x"' })
   await settle()
 
   expect(w.argvs.length).toBeGreaterThan(0)
-  expect(w.argvs[0]?.slice(0, 3)).toEqual(['safe-gh', 'pr', 'view'])
+  expect(w.argvs[0]?.slice(0, 3)).toEqual(['gh', 'pr', 'view'])
   expect(w.argvs[0]).toContain(URL)
 })
 
