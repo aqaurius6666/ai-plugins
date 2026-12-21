@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/aqaurius6666/ai-plugins/compare/session-prs--v0.2.0...session-prs--v0.3.0) (2026-12-21)
+
+
+### Features
+
+* **session-prs:** show org/repo#number in the band and scroll it when too long ([c32c17c](https://github.com/aqaurius6666/ai-plugins/commit/c32c17c4b55ffa43219a2599c82b2fabf62e3292))
+
 ## [0.2.0](https://github.com/aqaurius6666/ai-plugins/compare/session-prs--v0.1.0...session-prs--v0.2.0) (2026-12-21)
 
 
