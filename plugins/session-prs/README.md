@@ -1,0 +1,38 @@
+# session-prs
+
+Tracks every pull request created in this Claude Code session, across repos.
+
+- **Capture**: any `https://github.com/<owner>/<repo>/pull/<n>` URL printed by a Bash command is recorded, whichever command printed it.
+- **Band** above the prompt: the last 6 PRs as links (`#123 ✓`, `#124 ✗`, `#125 …`, `#126 merged`) and a Hide button.
+- **Pane** (`/prs` or `/pr-list`): per PR, repo, title, state, checks, review and conflicts, with a Refresh button.
+- **Status line** summary: `PRs 3 · 1 ✗ · 1 merged`.
+
+Status is polled every 60 s for PRs that are open or not yet checked. Merged and closed PRs are final and not polled again.
+
+## Install
+
+In Claude Code:
+
+```
+/plugin install session-prs --marketplace aqaurius6666/ai-plugins
+```
+
+The other mods in this repo need function hooks on. If nothing appears, start Claude Code with them:
+
+```sh
+CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude
+```
+
+## Limits
+
+- Status is read with `safe-gh pr view` (the organisation wrapper, read-only), so `safe-gh` must be on `PATH`. Without it a PR shows "status unavailable".
+- Only Bash output is scanned. A PR URL printed by another tool is not recorded.
+- Any PR URL in Bash output counts, including one that only a `gh pr view` or `gh pr list` printed, not just PRs this session created.
+- Only GitHub.com URLs are matched.
+- The list is kept in the mod's own storage across reload. It is not shared between sessions.
+
+## Test
+
+```sh
+cd plugins/session-prs && claude plugin test .
+```
