@@ -113,6 +113,30 @@ test('an auth or network error is not "gone": the PR stays', async ($, on) => {
   await ui.unmount()
 })
 
+test('a band that fits shows org/repo#number as a link', async ($, on) => {
+  world(on, `created ${URL}\n`)
+  await $.tool.call({ tool: 'Bash', command: 'create-pr' })
+  await settle()
+
+  const ui = await $.ui.mount({ ...BAND, props: { bodyColumns: 120 } })
+  expect(await ui.find({ type: 'Link', text: /acme\/widgets#42/ })).toBeDefined()
+  await ui.unmount()
+})
+
+test('a band too narrow for the names scrolls, with a hover row of short links', async ($, on) => {
+  world(on, `created ${URL}\n`)
+  await $.tool.call({ tool: 'Bash', command: 'create-pr' })
+  await settle()
+
+  const ui = await $.ui.mount({ ...BAND, props: { bodyColumns: 30 } })
+  // the long names scroll as plain text, so none is a link now
+  expect(await ui.find({ type: 'Link', text: /acme\/widgets#42/ })).toBeUndefined()
+  expect(await ui.find({ type: 'Text', text: 'acme/widgets' })).toBeDefined()
+  // the row drawn over it while the pointer is on it
+  expect(await ui.find({ type: 'Link', text: /#42 ✓ $/ })).toBeDefined()
+  await ui.unmount()
+})
+
 test('Hide removes the band and the pane button brings it back', async ($, on) => {
   world(on, `created ${URL}\n`)
   await $.tool.call({ tool: 'Bash', command: 'create-pr' })

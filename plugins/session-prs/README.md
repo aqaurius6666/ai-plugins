@@ -3,7 +3,7 @@
 Tracks every pull request created in this Claude Code session, across repos.
 
 - **Capture**: any `https://github.com/<owner>/<repo>/pull/<n>` URL printed by a Bash command is recorded, whichever command printed it.
-- **Band** above the prompt: the last 6 PRs as links (`#123 ✓`, `#124 ✗`, `#125 …`, `#126 merged`) and a Hide button.
+- **Band** above the prompt: the last 6 PRs as `org/repo#123 ✓` links (`✗` failing, `…` pending, `merged`) and a Hide button. When the names are wider than the terminal, the row scrolls like a marquee (one character per 250 ms). While the pointer is on it, the scrolling is replaced by a still row of short links (`#123 ✓`). The pointer never reaches the mod, so this is a swap drawn by the terminal, not a real pause: the still row shows `#number` only, without the org/repo.
 - **Pane** (`/prs` or `/pr-list`): per PR, repo, title, state, checks, review and conflicts, with a Refresh button and a Show band / Hide band button. The band's own Hide button is remembered across reloads; open the pane and press Show band to bring it back.
 - **Status line** summary: `PRs 3 · 1 ✗ · 1 merged`.
 

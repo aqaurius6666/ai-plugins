@@ -19,6 +19,6 @@ export type Pr = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'session-prs': { prs: Shaped<Pr[]>; isHidden: boolean }
+    'session-prs': { prs: Shaped<Pr[]>; isHidden: boolean; tick: number }
   }
 }
