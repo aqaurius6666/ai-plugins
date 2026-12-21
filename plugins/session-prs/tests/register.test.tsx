@@ -17,7 +17,10 @@ const view = (checks: string) =>
     statusCheckRollup: [{ conclusion: checks }],
   })
 
-function world(on: On, stdout: string, ghStdout = view('SUCCESS')) {
+type Gh = { exitCode: number; stdout: string; stderr: string }
+const OK: Gh = { exitCode: 0, stdout: view('SUCCESS'), stderr: '' }
+
+function world(on: On, stdout: string, gh: Gh = OK) {
   mock.clock(on, { now: 1_000 })
   const argvs: (readonly string[])[] = []
   on('tool.call', () => ({ result: { stdout, stderr: '', interrupted: false } }))
@@ -26,9 +29,7 @@ function world(on: On, stdout: string, ghStdout = view('SUCCESS')) {
 
     return {
       value: {
-        exitCode: 0,
-        stdout: ghStdout,
-        stderr: '',
+        ...gh,
         isStdoutTruncated: false,
         isStderrTruncated: false,
       },
@@ -66,4 +67,47 @@ test('the same PR URL printed twice is read once', async ($, on) => {
   await settle()
 
   expect(w.argvs.length).toBe(1)
+})
+
+const BAND = { plugin: 'session-prs', surface: 'terminal', component: 'AbovePrompt' } as const
+
+test('a PR that gh cannot resolve (404) is dropped, not shown', async ($, on) => {
+  world(on, `see ${URL}\n`, {
+    exitCode: 1,
+    stdout: '',
+    stderr: 'GraphQL: Could not resolve to a PullRequest with the number of 42. (repository.pullRequest)',
+  })
+
+  await $.tool.call({ tool: 'Bash', command: 'cat test' })
+  await settle()
+
+  const ui = await $.ui.mount({ ...BAND, props: {} })
+  expect(await ui.find({ type: 'Link' })).toBeUndefined()
+  await ui.unmount()
+})
+
+test('a PR that gh answers on is shown', async ($, on) => {
+  world(on, `created ${URL}\n`)
+
+  await $.tool.call({ tool: 'Bash', command: 'create-pr' })
+  await settle()
+
+  const ui = await $.ui.mount({ ...BAND, props: {} })
+  expect(await ui.find({ type: 'Link' })).toBeDefined()
+  await ui.unmount()
+})
+
+test('an auth or network error is not "gone": the PR stays', async ($, on) => {
+  world(on, `created ${URL}\n`, {
+    exitCode: 1,
+    stdout: '',
+    stderr: 'HTTP 403: Resource protected by organization SAML enforcement',
+  })
+
+  await $.tool.call({ tool: 'Bash', command: 'create-pr' })
+  await settle()
+
+  const ui = await $.ui.mount({ ...BAND, props: {} })
+  expect(await ui.find({ type: 'Link' })).toBeDefined()
+  await ui.unmount()
 })

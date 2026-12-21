@@ -28,6 +28,7 @@ CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude
 - Status is read with `safe-gh pr view` (the organisation wrapper, read-only), so `safe-gh` must be on `PATH`. Without it a PR shows "status unavailable".
 - Only Bash output is scanned. A PR URL printed by another tool is not recorded.
 - Any PR URL in Bash output counts, including one that only a `gh pr view` or `gh pr list` printed, not just PRs this session created.
+- A PR that `safe-gh` cannot resolve (404, "Could not resolve to a PullRequest", e.g. a URL quoted in a test or doc) is dropped on the first check. Auth, SSO and network errors are not treated as 404: the PR stays and is retried.
 - Only GitHub.com URLs are matched.
 - The list is kept in the mod's own storage across reload. It is not shared between sessions.
 

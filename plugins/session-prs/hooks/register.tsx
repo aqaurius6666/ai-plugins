@@ -15,6 +15,10 @@ const prs = atom({ plugin: 'session-prs', key: 'prs' } as const, [], {
 // Any PR URL in a Bash result is recorded, whichever command printed it.
 const URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g
 
+// gh says the PR or repo does not exist (a URL quoted from a test, doc or log):
+// drop it. Auth, SSO and network errors are not "gone": keep the PR and retry.
+const GONE = /could not resolve to a (pullrequest|repository)|\b404\b|not found/i
+
 type Check = { conclusion?: string; status?: string; state?: string }
 
 const checksOf = (rollup: Check[]): PrStatus['checks'] => {
@@ -31,7 +35,7 @@ const checksOf = (rollup: Check[]): PrStatus['checks'] => {
 const fetchStatus = async (
   $: any,
   pr: Pr,
-): Promise<Partial<Pr>> => {
+): Promise<Partial<Pr> & { isGone?: true }> => {
   try {
     const run = await $.process.run(
       [
@@ -41,6 +45,8 @@ const fetchStatus = async (
       { timeoutMs: 20_000 },
     )
     if (run.exitCode !== 0) {
+      const message = `${run.stderr} ${run.stdout}`
+      if (GONE.test(message)) return { isGone: true, checkedAt: Date.now() }
       return { error: (run.stderr || 'safe-gh failed').slice(0, 120), checkedAt: Date.now() }
     }
     const j = JSON.parse(run.stdout)
@@ -63,9 +69,11 @@ const refresh = async ($: any) => {
     p => !p.status || p.status.state === 'OPEN',
   )
   for (const pr of todo) {
-    const patch = await fetchStatus($, pr)
+    const { isGone, ...patch } = await fetchStatus($, pr)
     await update($, prs, list =>
-      list.map(p => (p.url === pr.url ? { ...p, ...patch } : p)),
+      isGone
+        ? list.filter(p => p.url !== pr.url)
+        : list.map(p => (p.url === pr.url ? { ...p, ...patch } : p)),
     )
   }
   $.ui.status(summary(await read($, prs)))
