@@ -1,7 +1,7 @@
 {
   "name": "copy-segment",
   "version": "0.2.0",
-  "description": "Copy buttons for single markdown tables and fenced code blocks in assistant replies",
+  "description": "Copy buttons for single markdown tables, fenced code blocks and blockquotes in assistant replies",
   "author": {
     "name": "aqaurius6666"
   },
