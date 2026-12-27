@@ -4,13 +4,16 @@ type Segment = { label: string; text: string }
 
 const FENCE = /^\s*(`{3,}|~{3,})\s*(\S*)/
 const SEPARATOR = /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/
+const QUOTE = /^ {0,3}> ?/
 
-// Split a markdown block into copyable segments: fenced code (source only) and tables (raw markdown).
+// Split a markdown block into copyable segments: fenced code (source only), tables (raw markdown)
+// and blockquotes (without the quote markers).
 export const segments = (text: string): Segment[] => {
   const lines: string[] = text.split('\n')
   const out: Segment[] = []
   let tables = 0
   let codes = 0
+  let quotes = 0
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i] ?? ''
@@ -29,11 +32,22 @@ export const segments = (text: string): Segment[] => {
       continue
     }
 
+    if (QUOTE.test(line)) {
+      const body = [line.replace(QUOTE, '')]
+      while (QUOTE.test(lines[i + 1] ?? '')) {
+        i += 1
+        body.push((lines[i] ?? '').replace(QUOTE, ''))
+      }
+      quotes += 1
+      out.push({ label: `quote ${quotes}`, text: body.join('\n') })
+      continue
+    }
+
     const isTableStart = line.includes('|') && SEPARATOR.test(lines[i + 1] ?? '')
 
     if (isTableStart) {
       const start = i
-      while ((lines[i + 1] ?? '').includes('|')) {
+      while ((lines[i + 1] ?? '').includes('|') && !QUOTE.test(lines[i + 1] ?? '')) {
         i += 1
       }
       tables += 1
